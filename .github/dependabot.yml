@@ -5,5 +5,13 @@ updates:
     - "/lumoral_mobile_app"
     schedule:
       interval: "monthly"
-    ignore:  
+    groups:
+      security-updates:
+      patterns:
+      - "*"
+    ignore:
     - dependency-name: "*"
+      update-types:
+        - "version-update:semver-major"
+        - "version-update:semver-minor"
+        - "version-update:semver-patch"
