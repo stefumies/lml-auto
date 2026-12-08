@@ -1,0 +1,20 @@
+mutation updateContract(
+  $draftId: ID!,
+  $paymentMethodId: ID!
+) {
+  subscriptionDraftUpdate(
+    draftId: $draftId, 
+    input: {
+      paymentMethodId: $paymentMethodId
+    }
+  ) {
+    draft {
+      id
+    }
+    userErrors {
+      code
+      field
+      message
+    }
+  }
+}

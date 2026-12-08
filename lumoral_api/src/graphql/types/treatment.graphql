@@ -1,0 +1,71 @@
+scalar TreatmentFeedbackResponse
+
+enum TreatmentFeedbackQuestionExpectedType {
+  BOOLEAN
+  INTEGER
+}
+
+type TreatmentFeedbackQuestion {
+  id: ID!
+  text: String!
+  expectedType: TreatmentFeedbackQuestionExpectedType!
+}
+
+enum TreatmentState {
+  DONE
+  MISSED
+  FUTURE_TREATMENT
+}
+
+type TreatmentFeedback {
+  id: ID!
+  question: TreatmentFeedbackQuestion!
+  response: TreatmentFeedbackResponse!
+}
+
+type TreatmentSession {
+  id: ID!
+  startedAt: Date!
+  finishedAt: Date
+}
+
+type Treatment {
+  state: TreatmentState!
+  date: Date!
+  session: TreatmentSession
+  feedback: [TreatmentFeedback!]!
+}
+
+type TreatmentUpsertPayload {
+  treatment: Treatment!
+}
+
+input TreatmentDateRangeInput {
+  from: Date!
+  to: Date!
+}
+
+input TreatmentSessionInput {
+  id: ID
+  startedAt: Date!
+  finishedAt: Date!
+}
+
+input TreatmentFeedbackInput {
+  questionId: ID!
+  response: TreatmentFeedbackResponse!
+}
+
+input TreatmentUpsertInput {
+  date: Date!
+  session: TreatmentSessionInput
+  feedback: [TreatmentFeedbackInput!]
+}
+
+type Query {
+  treatmentFeedbackQuestions: [TreatmentFeedbackQuestion!]!
+}
+
+type Mutation {
+  treatmentUpsert(input: TreatmentUpsertInput!): TreatmentUpsertPayload!
+}

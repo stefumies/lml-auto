@@ -1,0 +1,29 @@
+query product($id: ID!) {
+  product(id: $id) {
+    id
+    title
+    images(first: 10) {
+      nodes {
+        id
+        url
+      }
+    }
+    variants(first: 10) {
+      nodes {
+        id
+        price
+      }
+    }
+    descriptionHtml
+    priceRangeV2 {
+      maxVariantPrice {
+        amount
+        currencyCode
+      }
+      minVariantPrice {
+        amount
+        currencyCode
+      }
+    }
+  }
+}

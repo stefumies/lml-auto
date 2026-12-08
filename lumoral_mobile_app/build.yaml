@@ -1,0 +1,16 @@
+targets:
+  $default:
+    builders:
+      graphql_codegen:
+        options:
+          clients:
+            - graphql
+            - graphql_flutter
+          scopes:
+            - lib/graphql/lumoral/**
+            - lib/graphql/shopify/**
+            - lib/graphql/storefront/**
+          scalars:
+            TreatmentFeedbackResponse:
+                type: dynamic 
+            

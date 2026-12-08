@@ -1,0 +1,41 @@
+type SessionStreakStat {
+  weeks: Int!
+}
+
+type FeedbackStatValue {
+  date: Date!
+  response: TreatmentFeedbackResponse!
+}
+
+type FeedbackStat {
+  tag: String!
+  color: String!
+  feedback: [FeedbackStatValue!]!
+}
+
+type SessionWeeklyStat {
+  week: Int!
+  year: Int!
+  totalSessions: Int!
+}
+
+type SessionCountStat {
+  last12Months: Int!
+  last30Days: Int!
+  totalSessions: Int!
+}
+
+input FeedbackStatInput {
+  last: Int!
+}
+
+input SessionWeeklyStatInput {
+  lastWeeks: Int!
+}
+
+type Stats {
+  feedback(input: FeedbackStatInput!): [FeedbackStat!]!
+  sessionCount: SessionCountStat!
+  sessionStreak: SessionStreakStat!
+  sessionsPerWeek(input: SessionWeeklyStatInput!): [SessionWeeklyStat!]!
+}

@@ -1,0 +1,27 @@
+mutation addPayment(
+  $customerId: ID!,
+  $stripeId: String!,
+  $paymentMethodId: String!
+) {
+  customerPaymentMethodRemoteCreate(
+    customerId: $customerId
+    remoteReference: {stripePaymentMethod: {customerId: $stripeId, paymentMethodId: $paymentMethodId}}
+  ) {
+    customerPaymentMethod {
+      id
+      instrument {
+        ... on CustomerCreditCard {
+          source
+          maskedNumber
+          brand
+          lastDigits
+        }
+      }
+    }
+    userErrors {
+      field
+      message
+      code
+    }
+  }
+}

@@ -1,0 +1,5 @@
+mutation CustomerDelete($input: CustomerDeleteInput!) {
+  customerDelete(input: $input) {
+    id
+  }
+}

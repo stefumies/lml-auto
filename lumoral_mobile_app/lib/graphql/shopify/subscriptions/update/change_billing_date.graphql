@@ -1,0 +1,14 @@
+mutation changeBillingDate(
+  $contractId: ID!,
+  $date: DateTime!
+) {
+  subscriptionContractSetNextBillingDate(
+    contractId: $contractId
+    date: $date
+  ) {
+    contract {
+      id
+      nextBillingDate
+    }
+  }
+}

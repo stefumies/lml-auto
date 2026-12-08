@@ -1,0 +1,42 @@
+mutation addLine(
+  $draftId: ID!,
+  $productVariantId: ID!,
+  $productQuantity: Int!,
+  $currentPrice: Decimal!
+) {
+  subscriptionDraftLineAdd(
+    draftId: $draftId
+    input: {
+      productVariantId: $productVariantId,
+      quantity: $productQuantity
+      currentPrice: $currentPrice
+    }
+  ) {
+    lineAdded {
+      id
+      quantity
+      productId
+      variantId
+      variantImage {
+        id
+      }
+      title
+      variantTitle
+      currentPrice {
+        amount
+        currencyCode
+      }
+      requiresShipping
+      sku
+      taxable
+    }
+    draft {
+      id
+    }
+    userErrors {
+      field
+      message
+      code
+    }
+  }
+}

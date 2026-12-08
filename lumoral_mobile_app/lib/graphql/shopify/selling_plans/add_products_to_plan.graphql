@@ -1,0 +1,11 @@
+mutation sellingPlanGroupAddProducts($id: ID!, $productIds: [ID!]!) {
+  sellingPlanGroupAddProducts(id: $id, productIds: $productIds) {
+    sellingPlanGroup {
+      id
+    }
+    userErrors {
+      field
+      message
+    }
+  }
+}

@@ -1,0 +1,13 @@
+mutation commitContract(
+  $draftId: ID!
+) {
+  subscriptionDraftCommit(draftId: $draftId) {
+    contract {
+      id
+    }
+    userErrors {
+      field
+      message
+    }
+  }
+}

@@ -1,0 +1,12 @@
+mutation CustomerUpdate($input: CustomerUpdateInput!) {
+  customerUpdate(input: $input) {
+    customer {
+      id
+      fullName
+      email
+      deviceSerialNumber
+      timeZone
+      languageCode
+    }
+  }
+}

@@ -1,0 +1,33 @@
+query Customer {
+  customer {
+    id
+    email
+    fullName
+    deviceSerialNumber
+    languageCode
+    schedule {
+      daysWithTime {
+          dayOfWeek
+          hour
+          minute
+      }
+    }
+    latestDoneTreatment {
+      date
+      session {
+        id
+        startedAt
+        finishedAt
+      }
+      feedback {
+        id
+        question {
+          id
+          text
+          expectedType
+        }
+        response
+      }
+    }
+  }
+}

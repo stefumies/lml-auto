@@ -1,0 +1,53 @@
+type ScheduleDayWithTime {
+  dayOfWeek: Int!
+  hour: Int!
+  minute: Int!
+}
+
+type Schedule {
+  daysWithTime: [ScheduleDayWithTime!]!
+}
+
+type ScheduleRecommendation {
+  id: ID!
+  title: String!
+  daysWithTime: [ScheduleDayWithTime!]!
+}
+
+type ScheduleUpsertPayload {
+  schedule: Schedule!
+}
+
+type Reschedule {
+  id: ID!
+  oldDate: Date!
+  currentDate: Date!
+}
+
+type ReschedulePayload {
+  reschedule: Reschedule!
+}
+
+input RescheduleInput {
+  newDate: Date!
+  currentDate: Date!
+}
+
+input ScheduleDayWithTimeInput {
+  dayOfWeek: Int!
+  hour: Int!
+  minute: Int!
+}
+
+input ScheduleUpsertInput {
+  schedule: [ScheduleDayWithTimeInput!]!
+}
+
+type Query {
+  scheduleRecommendations: [ScheduleRecommendation!]!
+}
+
+type Mutation {
+  reschedule(input: RescheduleInput!): ReschedulePayload!
+  scheduleUpsert(input: ScheduleUpsertInput!): ScheduleUpsertPayload!
+}

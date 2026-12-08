@@ -1,0 +1,29 @@
+version: '3.7'
+services:
+  postgres:
+    image: postgres
+    shm_size: 1g
+    restart: always
+    environment:
+      - POSTGRES_USER=test
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=lumoral_app
+    ports:
+      - 5432:5432/tcp
+  api:
+    container_name: api
+    depends_on:
+      - postgres
+    build:
+      context: .
+      target: dev
+    environment:
+      PORT: 4000
+      DATABASE_URL: "postgres://test:password@postgres:5432/lumoral_app?schema=public"
+      GOOGLE_APPLICATION_CREDENTIALS: "/app/koite-app-dev-firebase-adminsdk.json"
+    env_file:
+      - .env
+    ports:
+      - 4000:4000/tcp
+    volumes:
+      - "./src:/app/src"

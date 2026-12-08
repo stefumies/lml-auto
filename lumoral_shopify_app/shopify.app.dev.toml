@@ -1,0 +1,39 @@
+application_url = "https://shopify-app-xzh2pizyfq-ew.a.run.app/"
+client_id = "aaad9abb65a0fecb0a7b9545731e16ff"
+embedded = true
+name = "codemate-test"
+handle = "codemate-test"
+
+[access_scopes]
+scopes = "read_products,read_customers,write_customers,write_customer_payment_methods,read_customer_payment_methods,write_own_subscription_contracts,read_own_subscription_contracts,write_products,read_all_orders,read_orders"
+
+[auth]
+redirect_urls = [
+  "https://shopify-app-xzh2pizyfq-ew.a.run.app/auth/callback", 
+  "https://shopify-app-xzh2pizyfq-ew.a.run.app/auth/shopify/callback", 
+  "https://shopify-app-xzh2pizyfq-ew.a.run.app/api/auth/callback", 
+  "https://shopify-app-xzh2pizyfq-ew.a.run.app/.shopify/graphiql/auth/callback"
+]
+
+[webhooks]
+api_version = "2026-04"
+
+[[webhooks.subscriptions]]
+compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
+uri = "/api/webhooks"
+
+[[webhooks.subscriptions]]
+topics = [
+  "subscription_billing_attempts/success",
+  "subscription_billing_attempts/failure",
+  "subscription_billing_attempts/challenged",
+  "subscription_contracts/fail",
+]
+uri = "/api/webhooks"
+
+[pos]
+embedded = false
+
+[build]
+automatically_update_urls_on_dev = true
+dev_store_url = "lumoral-sub-test.myshopify.com"

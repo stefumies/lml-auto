@@ -1,0 +1,22 @@
+query Treatments($input: TreatmentDateRangeInput!) {
+  customer {
+    id
+    treatments(input: $input) {
+      date
+      feedback {
+        question {
+          id
+          text
+          expectedType
+        }
+        response
+      }
+      session {
+        id
+        startedAt
+        finishedAt
+      }
+      state
+    }
+  }
+}

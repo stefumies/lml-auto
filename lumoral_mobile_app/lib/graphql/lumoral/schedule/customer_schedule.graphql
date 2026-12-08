@@ -1,0 +1,24 @@
+query CustomerSchedule {
+  customer {
+    id
+    email
+    fullName
+    languageCode
+    schedule {
+      daysWithTime {
+          dayOfWeek
+          hour
+          minute
+      }
+    }
+  }
+  scheduleRecommendations {
+    id
+    title
+    daysWithTime {
+      hour
+      minute
+      dayOfWeek
+    }
+  }
+}

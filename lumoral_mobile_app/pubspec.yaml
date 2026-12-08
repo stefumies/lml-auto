@@ -1,0 +1,91 @@
+name: lumoral_mobile_app
+description: A new Flutter project.
+
+publish_to: "none"
+
+version: 1.0.7+1
+
+environment:
+  sdk: ">=3.2.0 <4.0.0"
+  flutter: ">=3.16.9"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+
+  # Network related
+  http: ^1.1.2
+  graphql: ^5.2.0-beta.6
+  graphql_flutter: ^5.2.1
+  connectivity_plus: ^6.0.3
+
+  # Data types and utils
+  envied: ^0.5.4+1
+  flutter_zoom_checker: ^0.0.1
+  collection: ^1.18.0
+
+  # Local storage
+  shared_preferences: ^2.5.3
+  flutter_secure_storage: ^9.0.0
+
+  # State management
+  provider: ^6.1.1
+
+  # UI components
+  auto_size_text: ^3.0.0
+  flutter_inappwebview: ^6.1.5
+  table_calendar: ^3.0.9
+  flutter_widget_from_html: ^0.17.1
+  redacted: ^1.0.11 # ! Find a better replacement later
+
+  # Device and application info
+  package_info_plus: ^8.3.1
+  devicelocale: ^0.8.2
+  flutter_timezone: ^5.0.0
+
+  # Images, icons, vidoes, and animations
+  cached_network_image: ^3.4.1
+  video_player: ^2.10.0
+  cupertino_icons: ^1.0.2
+  flutter_svg: ^2.0.5
+  lottie: ^3.3.1
+
+  # Firebase
+  firebase_core: ^4.1.1
+  firebase_analytics: ^12.0.2
+  firebase_auth: ^6.1.0
+  firebase_crashlytics: ^5.0.2
+  
+  # Notifications
+  flutter_local_notifications: ^19.0.0
+  timezone: ^0.10.1
+  open_settings_plus: ^0.4.0
+  flutter_gen: ^5.10.0
+
+dependency_overrides:
+  path_provider_android: ^2.2.18
+  url_launcher: ^6.3.2
+  webview_flutter_android: 4.10.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^2.0.0
+  build_runner: ^2.4.6
+  envied_generator: ^0.5.4+1
+  graphql_codegen: ^0.13.7
+
+flutter:
+  generate: true
+
+  uses-material-design: true
+
+  assets:
+    - lib/graphql/shopify/schema/schema.graphql
+    - lib/graphql/shopify/store_listing/store_listing.graphql
+    - assets/images/
+    - assets/videos/

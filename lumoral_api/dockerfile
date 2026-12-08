@@ -1,0 +1,50 @@
+FROM node:22-bookworm-slim as base
+RUN apt-get update && apt-get install -y openssl
+RUN mkdir -p /app && chown -R node:node /app
+
+WORKDIR /app
+
+USER node
+
+FROM base as build
+
+COPY --chown=node package.json .
+COPY --chown=node package-lock.json .
+RUN npm ci
+
+COPY --chown=node prisma/schema.prisma prisma/schema.prisma
+COPY --chown=node prisma/migrations prisma/migrations
+COPY --chown=node tsconfig.json .
+COPY --chown=node tsconfig.build.json .
+COPY --chown=node src src
+COPY --chown=node codegen.ts . 
+
+RUN npm run prisma generate
+RUN npm run generate
+RUN npm run build
+RUN npx copyfiles --up 1 src/**/*.graphql dist/
+
+FROM base as dev
+COPY --chown=node package.json .
+COPY --chown=node package-lock.json .
+COPY --chown=node prisma/schema.prisma prisma/schema.prisma
+COPY --chown=node prisma/migrations prisma/migrations
+COPY --chown=node codegen.ts .
+COPY --chown=node koite-app-dev-firebase-adminsdk.json .
+
+RUN npm install
+
+CMD ["npm", "run", "dev"]
+
+FROM base as deployment
+
+ENV NODE_ENV production
+
+COPY --chown=node package.json .
+COPY --chown=node package-lock.json .
+
+RUN npm pkg delete scripts.prepare
+RUN npm ci --only-production
+COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=build /app/dist ./dist
+CMD ["node", "dist/index.js"]

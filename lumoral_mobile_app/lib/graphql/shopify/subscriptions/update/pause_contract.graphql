@@ -1,0 +1,20 @@
+mutation pauseDraft(
+  $draftId: ID!
+) {
+  subscriptionDraftUpdate(
+    draftId: $draftId, 
+    input: {
+      status: PAUSED 
+  }) {
+    draft {
+      id
+      status
+      nextBillingDate
+    }
+    userErrors {
+      code
+      field
+      message
+    }
+  }
+}

@@ -1,0 +1,28 @@
+query sellingPlans {
+  sellingPlanGroups(first: 10) {
+    nodes {
+      id
+      name
+      appId
+      sellingPlans(first: 10) {
+        nodes {
+          id
+          description
+          name
+          billingPolicy {
+            ... on SellingPlanRecurringBillingPolicy {
+              intervalCount
+              interval
+            }
+          }
+          deliveryPolicy {
+            ... on SellingPlanRecurringDeliveryPolicy {
+              interval
+              intervalCount
+            }
+          }
+        }
+      }
+    }
+  }
+}

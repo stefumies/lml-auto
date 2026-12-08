@@ -1,0 +1,41 @@
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+name = "codemate-test"
+client_id = "aaad9abb65a0fecb0a7b9545731e16ff"
+application_url = "https://surgery-inquiry-heat-surrounded.trycloudflare.com"
+embedded = true
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "read_products,read_customers,write_customers,write_customer_payment_methods,read_customer_payment_methods,write_own_subscription_contracts,read_own_subscription_contracts,write_products,read_all_orders,read_orders"
+
+[auth]
+redirect_urls = [
+  "https://surgery-inquiry-heat-surrounded.trycloudflare.com/auth/callback",
+  "https://surgery-inquiry-heat-surrounded.trycloudflare.com/auth/shopify/callback",
+  "https://surgery-inquiry-heat-surrounded.trycloudflare.com/api/auth/callback",
+  "https://surgery-inquiry-heat-surrounded.trycloudflare.com/.shopify/graphiql/auth/callback"
+]
+
+[webhooks]
+api_version = "2026-04"
+
+[[webhooks.subscriptions]]
+compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
+uri = "/api/webhooks"
+
+[[webhooks.subscriptions]]
+topics = [
+  "subscription_billing_attempts/success",
+  "subscription_billing_attempts/failure",
+  "subscription_billing_attempts/challenged",
+  "subscription_contracts/fail",
+]
+uri = "/api/webhooks"
+
+[pos]
+embedded = false
+
+[build]
+automatically_update_urls_on_dev = true
+dev_store_url = "quickstart-0ba2f69a.myshopify.com"

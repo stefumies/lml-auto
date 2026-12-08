@@ -1,0 +1,27 @@
+query Stats($input: FeedbackStatInput!, $sessionsPerWeekInput2: SessionWeeklyStatInput!) {
+  customer {
+    stats {
+      sessionCount {
+        last30Days
+        last12Months
+        totalSessions
+      }
+      sessionStreak {
+        weeks
+      }
+      feedback(input: $input) {
+        tag
+        color
+        feedback {
+          response
+          date
+        }
+      }
+      sessionsPerWeek(input: $sessionsPerWeekInput2) {
+        totalSessions
+        week
+        year
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+team_id("37LD79V376") # Developer Portal Team ID
+app_identifier("com.koiteHealth.lumoralMobileApp")
+
+# For more information about the Appfile, see:
+#     https://docs.fastlane.tools/advanced/#appfile

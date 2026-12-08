@@ -1,0 +1,19 @@
+query collection($id: ID!) {
+  collection(id: $id) {
+    products(first: 20) {
+      nodes {
+        id
+        title
+        priceRangeV2 {
+          minVariantPrice {
+            amount
+            currencyCode
+          }
+        }
+        featuredImage {
+          url
+        }
+      }
+    }
+  }
+}

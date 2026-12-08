@@ -1,0 +1,48 @@
+query Customer($id: ID!) {
+  customer(id: $id) {
+    subscriptionContracts(first: 10) {
+      nodes {
+        createdAt
+        lines(first: 5) {
+          nodes {
+            quantity
+            productId
+            title
+            variantImage {
+              url
+            }
+            variantId
+            sellingPlanId
+            sellingPlanName
+          }
+        }
+        nextBillingDate
+        status
+        updatedAt
+        lastPaymentStatus
+        id
+        customerPaymentMethod {
+          id
+        }
+        billingAttempts(first: 5, reverse: true) {
+          nodes {
+            id
+            errorCode
+            createdAt
+            completedAt
+            errorMessage
+            nextActionUrl
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        endCursor
+        startCursor
+      }
+    }
+    id
+    unsubscribeUrl
+  }
+}

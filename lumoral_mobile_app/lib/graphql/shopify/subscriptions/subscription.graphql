@@ -1,0 +1,93 @@
+query Subscription($id: ID!) {
+  subscriptionContract(id: $id) {
+    deliveryPolicy {
+      interval
+      intervalCount
+    }
+    customerPaymentMethod {
+      id
+    }
+    createdAt
+    billingPolicy {
+      interval
+      intervalCount
+    }
+    lines(first: 5) {
+      nodes {
+        quantity
+        productId
+        title
+        variantImage {
+          url
+        }
+        variantId
+        sellingPlanId
+        sellingPlanName
+        id
+      }
+    }
+    billingAttempts(first: 10, reverse: true) {
+      nodes {
+        originTime
+        id
+        completedAt
+        createdAt
+        errorCode
+        errorMessage
+        nextActionUrl
+      }
+    }
+    id
+    lastPaymentStatus
+    lineCount
+    deliveryPrice {
+      amount
+      currencyCode
+    }
+    nextBillingDate
+    status
+    orders(first: 5, reverse: true) {
+      nodes {
+        displayFulfillmentStatus
+        canMarkAsPaid
+        canNotifyCustomer
+        fulfillments(first: 1) {
+          id
+          trackingInfo(first: 1) {
+            number
+            url
+          }
+        }
+        customer {
+          defaultAddress {
+            address1
+            address2
+            city
+            country
+            firstName
+            lastName
+            phone
+            province
+            zip
+          }
+        }
+      }
+    }
+    deliveryMethod {
+      ... on SubscriptionDeliveryMethodLocalDelivery {
+        __typename
+        address {
+          address1
+          city
+        }
+      }
+      ... on SubscriptionDeliveryMethodShipping {
+        __typename
+        address {
+          address1
+          city
+        }
+      }
+    }
+  }
+}

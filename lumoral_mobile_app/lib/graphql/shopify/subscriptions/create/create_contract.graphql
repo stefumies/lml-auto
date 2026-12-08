@@ -1,0 +1,45 @@
+mutation createContract(
+  $customerId: ID!, 
+  $nextBillingDate: DateTime!, 
+  $currencyCode: CurrencyCode!, 
+  $interval: SellingPlanInterval!, 
+  $intervalCount: Int!, 
+  $paymentMethodId: ID!, 
+  $status: SubscriptionContractSubscriptionStatus!, 
+  $note: String 
+  $deliveryInterval: SellingPlanInterval!, 
+  $deliveryIntervalCount: Int!, 
+) {
+  subscriptionContractCreate(
+    input: {
+      customerId: $customerId, 
+      nextBillingDate: $nextBillingDate, 
+      currencyCode: $currencyCode, 
+      contract: {
+        billingPolicy: {
+          # DAY, WEEK, MONTH, YEAR
+          interval: $interval, 
+          # intervals between each billing cycle
+          # e.g. MONTH with 3, billed every 3 months
+          intervalCount: $intervalCount
+        }, 
+        deliveryPolicy: {
+          interval: $deliveryInterval, 
+          intervalCount: $deliveryIntervalCount
+        },
+        paymentMethodId: $paymentMethodId, 
+        status: $status, 
+        note: $note
+      }
+    }
+  ) {
+    draft {
+      id
+    }
+    userErrors {
+      field
+      message
+    }
+  }
+}
+

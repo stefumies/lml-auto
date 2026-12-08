@@ -1,0 +1,241 @@
+schema {
+  query: Query
+  mutation: Mutation
+}
+
+type Customer {
+  authProviderId: ID!
+  deviceSerialNumber: String
+  email: String!
+  fullName: String!
+  id: ID!
+  languageCode: LanguageCode!
+  latestDoneTreatment: Treatment
+  reasonOfPurchase: [String!]!
+  schedule: Schedule
+  stats: Stats!
+  timeZone: String!
+  treatments(input: TreatmentDateRangeInput!): [Treatment!]!
+}
+
+type CustomerAccessToken {
+  accessToken: String!
+  expiresAt: Date!
+}
+
+type CustomerAccessTokenCreatePayload {
+  customerAccessToken: CustomerAccessToken!
+}
+
+input CustomerCreateInput {
+  acceptsMarketing: Boolean!
+  agreedsTermsAndConditions: Boolean!
+  deviceSerialNumber: String
+  email: String!
+  fullName: String!
+  languageCode: LanguageCode
+  password: String!
+  reasonOfPurchase: [String!]!
+  timeZone: String!
+}
+
+type CustomerCreatePayload {
+  customer: Customer!
+}
+
+input CustomerDeleteInput {
+  authProviderId: ID!
+}
+
+type CustomerDeletePayload {
+  id: ID!
+}
+
+input CustomerUpdateInput {
+  deviceSerialNumber: String
+  email: String
+  fullName: String
+  languageCode: LanguageCode
+  timeZone: String
+}
+
+type CustomerUpdatePayload {
+  customer: Customer!
+}
+
+scalar Date
+
+type FeedbackStat {
+  color: String!
+  feedback: [FeedbackStatValue!]!
+  tag: String!
+}
+
+input FeedbackStatInput {
+  last: Int!
+}
+
+type FeedbackStatValue {
+  date: Date!
+  response: TreatmentFeedbackResponse!
+}
+
+enum LanguageCode {
+  """English."""
+  EN
+  """Finnish."""
+  FI
+  """Swedish."""
+  SV
+}
+
+type Mutation {
+  customerCreate(input: CustomerCreateInput!): CustomerCreatePayload!
+  customerDelete(input: CustomerDeleteInput!): CustomerDeletePayload!
+  customerUpdate(input: CustomerUpdateInput!): CustomerUpdatePayload!
+  reschedule(input: RescheduleInput!): ReschedulePayload!
+  scheduleUpsert(input: ScheduleUpsertInput!): ScheduleUpsertPayload!
+  treatmentUpsert(input: TreatmentUpsertInput!): TreatmentUpsertPayload!
+}
+
+type Query {
+  customer: Customer!
+  scheduleRecommendations: [ScheduleRecommendation!]!
+  treatmentFeedbackQuestions: [TreatmentFeedbackQuestion!]!
+}
+
+type Reschedule {
+  currentDate: Date!
+  id: ID!
+  oldDate: Date!
+}
+
+input RescheduleInput {
+  currentDate: Date!
+  newDate: Date!
+}
+
+type ReschedulePayload {
+  reschedule: Reschedule!
+}
+
+type Schedule {
+  daysWithTime: [ScheduleDayWithTime!]!
+}
+
+type ScheduleDayWithTime {
+  dayOfWeek: Int!
+  hour: Int!
+  minute: Int!
+}
+
+input ScheduleDayWithTimeInput {
+  dayOfWeek: Int!
+  hour: Int!
+  minute: Int!
+}
+
+type ScheduleRecommendation {
+  daysWithTime: [ScheduleDayWithTime!]!
+  id: ID!
+  title: String!
+}
+
+input ScheduleUpsertInput {
+  schedule: [ScheduleDayWithTimeInput!]!
+}
+
+type ScheduleUpsertPayload {
+  schedule: Schedule!
+}
+
+type SessionCountStat {
+  last12Months: Int!
+  last30Days: Int!
+  totalSessions: Int!
+}
+
+type SessionStreakStat {
+  weeks: Int!
+}
+
+type SessionWeeklyStat {
+  totalSessions: Int!
+  week: Int!
+  year: Int!
+}
+
+input SessionWeeklyStatInput {
+  lastWeeks: Int!
+}
+
+type Stats {
+  feedback(input: FeedbackStatInput!): [FeedbackStat!]!
+  sessionCount: SessionCountStat!
+  sessionStreak: SessionStreakStat!
+  sessionsPerWeek(input: SessionWeeklyStatInput!): [SessionWeeklyStat!]!
+}
+
+type Treatment {
+  date: Date!
+  feedback: [TreatmentFeedback!]!
+  session: TreatmentSession
+  state: TreatmentState!
+}
+
+input TreatmentDateRangeInput {
+  from: Date!
+  to: Date!
+}
+
+type TreatmentFeedback {
+  id: ID!
+  question: TreatmentFeedbackQuestion!
+  response: TreatmentFeedbackResponse!
+}
+
+input TreatmentFeedbackInput {
+  questionId: ID!
+  response: TreatmentFeedbackResponse!
+}
+
+type TreatmentFeedbackQuestion {
+  expectedType: TreatmentFeedbackQuestionExpectedType!
+  id: ID!
+  text: String!
+}
+
+enum TreatmentFeedbackQuestionExpectedType {
+  BOOLEAN
+  INTEGER
+}
+
+scalar TreatmentFeedbackResponse
+
+type TreatmentSession {
+  finishedAt: Date
+  id: ID!
+  startedAt: Date!
+}
+
+input TreatmentSessionInput {
+  finishedAt: Date!
+  id: ID
+  startedAt: Date!
+}
+
+enum TreatmentState {
+  DONE
+  FUTURE_TREATMENT
+  MISSED
+}
+
+input TreatmentUpsertInput {
+  date: Date!
+  feedback: [TreatmentFeedbackInput!]
+  session: TreatmentSessionInput
+}
+
+type TreatmentUpsertPayload {
+  treatment: Treatment!
+}

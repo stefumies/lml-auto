@@ -1,0 +1,9 @@
+mutation Reschedule($input: RescheduleInput!) {
+  reschedule(input: $input) {
+    reschedule {
+      id
+      oldDate
+      currentDate
+    }
+  }
+}

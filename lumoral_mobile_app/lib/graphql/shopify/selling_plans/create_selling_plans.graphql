@@ -1,0 +1,121 @@
+# we can run this manually as a seed
+mutation {
+  sellingPlanGroupCreate(
+    input: {
+      name: "Subscribe and save test"
+      merchantCode: "subscribe-and-save-test"
+      options: ["Delivery every"]
+      position: 1
+      sellingPlansToCreate: [
+        {
+          name: "Delivered every month"
+          options: "Daily use - monthly delivery"
+          position: 1
+          category: SUBSCRIPTION
+          billingPolicy: {
+            recurring: {
+              interval: MONTH,
+              intervalCount: 1
+            }
+          }
+          deliveryPolicy: {
+            recurring: {
+              interval: MONTH,
+              intervalCount: 1
+              preAnchorBehavior: ASAP
+              cutoff: 0
+              intent: FULFILLMENT_BEGIN
+            }
+          }
+        }
+        {
+          name: "Delivered every 3 months"
+          options: "Twice a week use - delivery every three months"
+          position: 2
+          category: SUBSCRIPTION
+          billingPolicy: {
+            recurring: {
+              interval: MONTH,
+              intervalCount: 3
+            }
+          }
+          deliveryPolicy: {
+            recurring: {
+              interval: MONTH,
+              intervalCount: 3
+              preAnchorBehavior: ASAP
+              cutoff: 0
+              intent: FULFILLMENT_BEGIN
+            }
+          }
+        }
+        {
+          name: "Delivered every 6 months"
+          options: "Once a week use - delivery every six months"
+          position: 3
+          category: SUBSCRIPTION
+          billingPolicy: {
+            recurring: {
+              interval: MONTH,
+              intervalCount: 6
+            }
+          }
+          deliveryPolicy: {
+            recurring: {
+              interval: MONTH,
+              intervalCount: 6
+              preAnchorBehavior: ASAP
+              cutoff: 0
+              intent: FULFILLMENT_BEGIN
+            }
+          }
+        }
+      ]
+    }
+    resources: { productIds: [], productVariantIds: [] }
+  ) {
+    sellingPlanGroup {
+      id
+      name
+      sellingPlans(first: 10) {
+        nodes {
+          billingPolicy {
+            ... on SellingPlanRecurringBillingPolicy {
+                createdAt
+                interval
+                intervalCount
+                maxCycles
+                minCycles
+                anchors {
+                  cutoffDay
+                  day
+                  month
+                  type
+                }
+              }
+          }
+          deliveryPolicy {
+            ... on SellingPlanRecurringDeliveryPolicy {
+              createdAt
+              cutoff
+              intent
+              interval
+              intervalCount
+              preAnchorBehavior
+              anchors {
+                cutoffDay
+                day
+                month
+                type
+              }
+            }
+          }
+        }
+      }
+    }
+    userErrors {
+      field
+      message
+    }
+  }
+}

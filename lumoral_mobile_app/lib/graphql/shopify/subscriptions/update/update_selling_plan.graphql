@@ -1,0 +1,31 @@
+mutation updateSellingPlan($draftId: ID!, $lineId: ID!, $sellingPlanId: ID, $sellingPlanName: String) {
+  subscriptionDraftLineUpdate(
+    draftId: $draftId
+    input: {sellingPlanId: $sellingPlanId, sellingPlanName: $sellingPlanName}
+    lineId: $lineId
+  ) {
+    draft {
+      id
+      lines(first: 10) {
+        nodes {
+          id
+          sellingPlanId
+          sellingPlanName
+        }
+      }
+      deliveryPolicy {
+        interval
+        intervalCount
+      }
+      billingPolicy {
+        intervalCount
+        interval
+      }
+    }
+    userErrors {
+        code
+        field
+        message
+    }
+  }
+}

@@ -1,0 +1,168 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id                          Int          @id @default(autoincrement())
+  authProviderId              String       @unique @map("auth_provider_id")
+  acceptsMarketing            Boolean      @default(false) @map("accepts_marketing")
+  acceptsMarketingAt          DateTime?    @map("accepts_marketing_at")
+  agreedsTermsAndConditions   Boolean      @default(false) @map("agreeds_terms_and_conditions")
+  agreedsTermsAndConditionsAt DateTime?    @map("agreeds_terms_and_conditions_at")
+  deviceSerialNumber          String?      @map("device_serial_number") @db.VarChar(255)
+  reasonOfPurchase            String[]     @default([]) @map("reason_of_purchase")
+  locale                      Locale       @default(en)
+  timeZone                    String       @map("time_zone")
+  createdAt                   DateTime     @default(now()) @map("created_at")
+  updatedAt                   DateTime     @updatedAt @map("updated_at")
+  reschedule                  Reschedule[]
+  schedule                    Schedule[]
+  treatment                   Treatment[]
+
+  @@index([authProviderId])
+  @@map("customer")
+}
+
+model ScheduleRecommendation {
+  id             Int                                 @id @default(autoincrement())
+  cronExpression String                              @map("cron_expression") @db.VarChar(255)
+  title          String                              @db.VarChar(255)
+  active         Boolean                             @default(true)
+  createdAt      DateTime                            @default(now()) @map("created_at")
+  updatedAt      DateTime                            @updatedAt @map("updated_at")
+  translation    ScheduleRecommendationTranslation[]
+
+  @@map("schedule_recommendation")
+}
+
+model ScheduleRecommendationTranslation {
+  id                       Int                    @id @default(autoincrement())
+  scheduleRecommendationId Int                    @map("schedule_recommendation_id")
+  locale                   Locale
+  title                    String                 @db.VarChar(255)
+  createdAt                DateTime               @default(now()) @map("created_at")
+  updatedAt                DateTime               @updatedAt @map("updated_at")
+  scheduleRecommendation   ScheduleRecommendation @relation(fields: [scheduleRecommendationId], references: [id])
+
+  @@unique([locale, scheduleRecommendationId])
+  @@index([locale, scheduleRecommendationId])
+  @@map("schedule_recommendation_translation")
+}
+
+model Schedule {
+  id            Int      @id @default(autoincrement())
+  customerId    Int      @map("customer_id")
+  dayOfWeek     Int      @map("day_of_week")
+  treatmentTime String   @map("treatment_time")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  customer      Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, dayOfWeek])
+  @@index([customerId, dayOfWeek])
+  @@map("schedule")
+}
+
+model Reschedule {
+  id           Int      @id @default(autoincrement())
+  customerId   Int      @map("customer_id")
+  date         DateTime
+  replacedDate DateTime @map("replaced_date")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, date])
+  @@map("reschedule")
+}
+
+model Treatment {
+  id         Int        @id @default(autoincrement())
+  customerId Int        @map("customer_id")
+  date       DateTime
+  createdAt  DateTime   @default(now()) @map("created_at")
+  updatedAt  DateTime   @updatedAt @map("updated_at")
+  feedback   Feedback[]
+  session    Session[]
+  customer   Customer   @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, date])
+  @@index([customerId, date])
+  @@map("treatment")
+}
+
+model Session {
+  id          Int       @id @default(autoincrement())
+  treatmentId Int       @map("treatment_id")
+  startedAt   DateTime  @map("started_at")
+  finishedAt  DateTime  @map("finished_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  treatment   Treatment @relation(fields: [treatmentId], references: [id], onDelete: Cascade)
+
+  @@index([treatmentId, startedAt])
+  @@map("session")
+}
+
+model FeedbackQuestion {
+  id            Int                           @id @default(autoincrement())
+  question      String                        @db.VarChar(255)
+  questionOrder Int                           @map("question_order")
+  tag           String                        @db.VarChar(255)
+  tagColor      String                        @map("tag_color") @db.VarChar(7)
+  expectedType  FeedbackQuestionExpectedType  @map("expected_type")
+  active        Boolean                       @default(true)
+  createdAt     DateTime                      @default(now()) @map("created_at")
+  updatedAt     DateTime                      @updatedAt @map("updated_at")
+  feedback      Feedback[]
+  translation   FeedbackQuestionTranslation[]
+
+  @@index([questionOrder])
+  @@map("feedback_question")
+}
+
+model FeedbackQuestionTranslation {
+  id                 Int              @id @default(autoincrement())
+  locale             Locale
+  feedbackQuestionId Int              @map("feedback_question_id")
+  question           String           @db.VarChar(255)
+  tag                String           @db.VarChar(255)
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+  feedbackQuestion   FeedbackQuestion @relation(fields: [feedbackQuestionId], references: [id])
+
+  @@unique([locale, feedbackQuestionId])
+  @@index([locale, feedbackQuestionId])
+  @@map("feedback_question_translation")
+}
+
+model Feedback {
+  id                 Int              @id @default(autoincrement())
+  treatmentId        Int              @map("treatment_id")
+  feedbackQuestionId Int              @map("feedback_question_id")
+  response           Json
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+  feedbackQuestion   FeedbackQuestion @relation(fields: [feedbackQuestionId], references: [id])
+  treatment          Treatment        @relation(fields: [treatmentId], references: [id], onDelete: Cascade)
+
+  @@unique([treatmentId, feedbackQuestionId])
+  @@index([treatmentId, feedbackQuestionId])
+  @@map("feedback")
+}
+
+enum Locale {
+  en
+  fi
+  sv
+}
+
+enum FeedbackQuestionExpectedType {
+  boolean
+  integer
+}

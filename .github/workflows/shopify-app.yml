@@ -1,0 +1,47 @@
+name: Shopify App
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/shopify-app.yml'
+      - '.github/workflows/deploy-shopify-app.yml'
+      - 'infra/dev/shopify/main.tf'
+      - 'infra/prod/shopify/main.tf'
+      - 'infra/shared/shopify/main.tf'
+      - 'lumoral_shopify_app/**'
+
+permissions: write-all
+
+jobs:
+  deploy-prod:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy-shopify-app.yml
+    with:
+      environment: dev
+      GC_PROJECT_ID: ${{vars.PROD_GC_PROJECT_ID}}
+      GC_REGION: ${{vars.PROD_GC_REGION}}
+      TF_INFRA_DIR: ${{vars.PROD_SHOPIFY_TF_INFRA_DIR}}
+      SHOPIFY_APP_HOST: ${{vars.PROD_SHOPIFY_APP_HOST}}
+    secrets:
+      GC_PROJECT_NUMBER: ${{secrets.PROD_GC_PROJECT_NUMBER}}
+      SHOPIFY_API_KEY: ${{secrets.PROD_SHOPIFY_API_KEY}}
+      SHOPIFY_API_SECRET: ${{secrets.PROD_SHOPIFY_API_SECRET}}
+      SHOPIFY_SCOPES: ${{secrets.PROD_SHOPIFY_SCOPES}}
+      APP_ACCESS_TOKEN: ${{secrets.PROD_APP_ACCESS_TOKEN}}
+
+  deploy-dev:
+    if: github.ref == 'refs/heads/dev'
+    uses: ./.github/workflows/deploy-shopify-app.yml
+    with:
+      environment: dev
+      GC_PROJECT_ID: ${{vars.DEV_GC_PROJECT_ID}}
+      GC_REGION: ${{vars.DEV_GC_REGION}}
+      TF_INFRA_DIR: ${{vars.DEV_SHOPIFY_TF_INFRA_DIR}}
+      SHOPIFY_APP_HOST: ${{vars.DEV_SHOPIFY_APP_HOST}}
+    secrets:
+      GC_PROJECT_NUMBER: ${{secrets.DEV_GC_PROJECT_NUMBER}}
+      SHOPIFY_API_KEY: ${{secrets.DEV_SHOPIFY_API_KEY}}
+      SHOPIFY_API_SECRET: ${{secrets.DEV_SHOPIFY_API_SECRET}}
+      SHOPIFY_SCOPES: ${{secrets.DEV_SHOPIFY_SCOPES}}
+      APP_ACCESS_TOKEN: ${{secrets.DEV_APP_ACCESS_TOKEN}}

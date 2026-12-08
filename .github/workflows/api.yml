@@ -1,0 +1,83 @@
+name: Lumoral API
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/api.yml'
+      - '.github/workflows/deploy-api.yml'
+      - 'infra/dev/main.tf'
+      - 'infra/prod/main.tf'
+      - 'infra/shared/main.tf'
+      - 'lumoral_api/**'
+      - 'lumoral_functions/**'
+
+permissions: write-all
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./lumoral_api
+    services:
+      postgres:
+        image: postgres
+        env:
+          POSTGRES_PASSWORD: password
+          POSTGRES_USER: test
+          POSTGRES_DB: test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - name: Git checkout
+        uses: actions/checkout@v3
+
+      - name: Use Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '22'
+          check-latest: true
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run tests
+        run: npm test
+        env:
+          CI: true
+          DATABASE_URL: 'postgres://test:password@localhost:5432/test?schema=public'
+
+  deploy-prod:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy-api.yml
+    needs:
+      - test
+    with:
+      environment: prod
+      GC_PROJECT_ID: ${{vars.PROD_GC_PROJECT_ID}}
+      GC_REGION: ${{vars.PROD_GC_REGION}}
+      TF_INFRA_DIR: ${{vars.PROD_TF_INFRA_DIR}}
+      DB_INSTANCE: lumoral
+    secrets:
+      GC_PROJECT_NUMBER: ${{secrets.PROD_GC_PROJECT_NUMBER}}
+
+  deploy-dev:
+    if: github.ref == 'refs/heads/dev'
+    uses: ./.github/workflows/deploy-api.yml
+    needs:
+      - test
+    with:
+      environment: dev
+      GC_PROJECT_ID: ${{vars.DEV_GC_PROJECT_ID}}
+      GC_REGION: ${{vars.DEV_GC_REGION}}
+      TF_INFRA_DIR: ${{vars.DEV_TF_INFRA_DIR}}
+      DB_INSTANCE: lumoral
+    secrets:
+      GC_PROJECT_NUMBER: ${{secrets.DEV_GC_PROJECT_NUMBER}}

@@ -1,0 +1,7 @@
+query TreatmentFeedbackQuestions {
+  treatmentFeedbackQuestions {
+    id
+    text
+    expectedType
+  }
+}

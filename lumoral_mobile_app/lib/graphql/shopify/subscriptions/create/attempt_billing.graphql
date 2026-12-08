@@ -1,0 +1,36 @@
+mutation attemptBilling(
+  $idempotencyKey: String!,
+  $subscriptionId: ID!
+) {
+  subscriptionBillingAttemptCreate(
+    subscriptionBillingAttemptInput: {idempotencyKey: $idempotencyKey}
+    subscriptionContractId: $subscriptionId
+  ) {
+    subscriptionBillingAttempt {
+      completedAt
+      createdAt
+      id
+      errorCode
+      errorMessage
+      nextActionUrl
+      originTime
+      ready
+      subscriptionContract {
+        id
+        nextBillingDate
+        status
+        updatedAt
+        billingPolicy {
+          interval
+          intervalCount
+        }
+        createdAt
+      }
+    }
+    userErrors {
+      field
+      code
+      message
+    }
+  }
+}   

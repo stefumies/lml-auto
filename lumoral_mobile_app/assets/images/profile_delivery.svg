@@ -1,0 +1,7 @@
+<svg width="20" height="28" viewBox="0 0 20 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="path-1-inside-1_7118_5752" fill="white">
+<path d="M0 8H20V26C20 27.1046 19.1046 28 18 28H2C0.895431 28 0 27.1046 0 26V8Z"/>
+</mask>
+<path d="M0 8H20V26C20 27.1046 19.1046 28 18 28H2C0.895431 28 0 27.1046 0 26V8Z" fill="white" stroke="#1A1A1A" stroke-width="5" mask="url(#path-1-inside-1_7118_5752)"/>
+<path d="M14 14V6C14 3.79086 12.2091 2 10 2V2C7.79086 2 6 3.79086 6 6V14" stroke="#1A1A1A" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

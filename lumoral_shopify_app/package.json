@@ -1,0 +1,22 @@
+{
+  "name": "my-node-app",
+  "version": "1.0.0",
+  "main": "web/index.js",
+  "license": "UNLICENSED",
+  "scripts": {
+    "shopify": "shopify",
+    "build": "cross-env NODE_OPTIONS=--dns-result-order=ipv4first shopify app build",
+    "dev": "shopify app dev",
+    "info": "shopify app info",
+    "generate": "shopify app generate",
+    "deploy": "shopify app deploy",
+    "test:search": "node --test web/lib/subscription-search.test.js web/frontend/utils/subscriptionSearch.test.js web/frontend/tests/subscription-search.test.mjs"
+  },
+  "dependencies": {
+    "@shopify/cli": "^4.7.0",
+    "cross-env": "^7.0.3"
+  },
+  "engines": {
+    "node": "^22.23.4 || ^24.13.0"
+  }
+}

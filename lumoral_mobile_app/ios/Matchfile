@@ -1,0 +1,5 @@
+storage_mode("git")
+
+git_url("git@github.com:koite-health/apple_certs_profiles.git")
+git_full_name("fastlane match command")
+git_user_email("<>")

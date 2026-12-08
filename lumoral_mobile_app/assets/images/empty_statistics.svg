@@ -1,0 +1,17 @@
+<svg width="246" height="246" viewBox="0 0 246 246" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M123 0C55.08 0 0 55.08 0 123C0 190.92 55.08 246 123 246C190.92 246 246 190.92 246 123C246 55.08 190.92 0 123 0Z" fill="#9D75E7" fill-opacity="0.1"/>
+<mask id="mask0_4872_9962" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="246" height="246">
+<path d="M123 0C55.08 0 0 55.08 0 123C0 190.92 55.08 246 123 246C190.92 246 246 190.92 246 123C246 55.08 190.92 0 123 0Z" fill="#FF0000"/>
+</mask>
+<g mask="url(#mask0_4872_9962)">
+<rect x="78" y="107" width="10" height="32" rx="5" fill="#9D75E7"/>
+<rect x="78" y="142" width="10" height="32" rx="5" fill="#9D75E7"/>
+<rect opacity="0.25" x="78" y="72" width="10" height="32" rx="5" fill="#9D75E7"/>
+<rect x="118" y="107" width="10" height="32" rx="5" fill="#9D75E7"/>
+<rect x="118" y="142" width="10" height="32" rx="5" fill="#9D75E7"/>
+<rect x="118" y="72" width="10" height="32" rx="5" fill="#9D75E7"/>
+<rect opacity="0.25" x="158" y="107" width="10" height="32" rx="5" fill="#9D75E7"/>
+<rect x="158" y="142" width="10" height="32" rx="5" fill="#9D75E7"/>
+<rect opacity="0.25" x="158" y="72" width="10" height="32" rx="5" fill="#9D75E7"/>
+</g>
+</svg>

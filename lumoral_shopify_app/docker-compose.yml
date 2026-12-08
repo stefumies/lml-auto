@@ -1,0 +1,10 @@
+version: '3.8'
+
+services:
+  redis:
+    image: "redis:latest" 
+    command: redis-server --requirepass lumoralpass
+    environment:
+      REDIS_USER: lumoral
+    ports:
+      - "6379:6379"

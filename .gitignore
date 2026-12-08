@@ -1,0 +1,21 @@
+# Miscellaneous
+.DS_Store
+.vscode
+
+# IntelliJ related
+.idea/
+
+# Do not push firebase keys
+*firebase*.json
+!firebase.json
+google-services.json
+GoogleService-Info.plist
+firebase_options.dart
+
+# TF
+.terraform
+.terraform**
+.terraform**
+
+gha-creds-*.json
+**.zip

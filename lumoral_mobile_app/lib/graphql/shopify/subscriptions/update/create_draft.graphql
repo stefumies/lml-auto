@@ -1,0 +1,15 @@
+mutation createDraft(
+  $contractId: ID!
+) {
+  subscriptionContractUpdate(
+    contractId: $contractId
+  ) {
+    draft {
+      id
+    }
+    userErrors {
+      field
+      message
+    }
+  }
+}

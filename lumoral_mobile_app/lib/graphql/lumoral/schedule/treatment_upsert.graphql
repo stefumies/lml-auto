@@ -1,0 +1,22 @@
+mutation TreatmentUpsert($input: TreatmentUpsertInput!) {
+  treatmentUpsert(input: $input) {
+    treatment {
+      feedback {
+        response
+        question {
+          id
+          text
+          expectedType
+        }
+        id
+      }
+      session {
+        id
+        finishedAt
+        startedAt
+      }
+      date
+      state
+    }
+  }
+}

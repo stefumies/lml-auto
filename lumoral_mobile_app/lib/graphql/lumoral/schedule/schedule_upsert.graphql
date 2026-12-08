@@ -1,0 +1,11 @@
+mutation ScheduleUpsert($input: ScheduleUpsertInput!) {
+  scheduleUpsert(input: $input) {
+    schedule {
+      daysWithTime {
+        dayOfWeek
+        hour
+        minute
+      }
+    }
+  }
+}

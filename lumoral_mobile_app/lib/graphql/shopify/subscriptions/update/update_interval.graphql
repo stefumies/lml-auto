@@ -1,0 +1,41 @@
+mutation updateIntervalDraft(
+  $draftId: ID!,
+  $interval: SellingPlanInterval!, 
+  $intervalCount: Int!,
+  $deliveryInterval: SellingPlanInterval!, 
+  $deliveryIntervalCount: Int!, 
+) {
+  subscriptionDraftUpdate(
+    draftId: $draftId, 
+    input: {
+      billingPolicy: {
+        # DAY, WEEK, MONTH, YEAR
+        interval: $interval, 
+        # intervals between each billing cycle
+        # e.g. MONTH with 3, billed every 3 months
+        intervalCount: $intervalCount
+      }, 
+      deliveryPolicy: {
+        interval: $deliveryInterval, 
+        intervalCount: $deliveryIntervalCount
+      }
+  }) {
+    draft {
+      id
+      nextBillingDate
+      deliveryPolicy {
+        interval
+        intervalCount
+      }
+      billingPolicy {
+        intervalCount
+        interval
+      }
+    }
+    userErrors {
+      code
+      field
+      message
+    }
+  }
+}

@@ -1,0 +1,18 @@
+mutation update_customer (
+  $cartId: ID!,
+  $buyerIdentity: CartBuyerIdentityInput!, 
+) {
+  cartBuyerIdentityUpdate(
+    cartId: $cartId
+    buyerIdentity: $buyerIdentity
+  ) {
+    cart {
+      id
+      buyerIdentity {
+        email
+        phone
+        countryCode
+      }
+    }
+  }
+}

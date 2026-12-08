@@ -1,0 +1,2 @@
+json_key_file("google-play-deployer-key.json")
+package_name("com.koiteHealth.lumoral_mobile_app")

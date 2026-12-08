@@ -1,0 +1,27 @@
+default_platform(:android)
+
+platform :android do
+  before_all do
+    setup_ci
+  end
+
+  desc 'Submit previously created APK to Firebase App Distribution'
+  lane :deploy_to_firebase_dist do |options|
+    firebase_app_distribution(
+      app: options[:firebase_app_id],
+      # We have to use APK because AAB requires published package name on Google Play
+      android_artifact_type: 'APK',
+      android_artifact_path: '../build/app/outputs/flutter-apk/app-development-release.apk',
+      groups: options[:groups]
+    )
+  end
+
+  desc 'Deploy a new version to the Google Play'
+  lane :deploy_to_play_store do
+    upload_to_play_store(
+      aab: '../build/app/outputs/bundle/productionRelease/app-production-release.aab',
+      track: 'internal',
+      mapping: '../build/app/outputs/mapping/productionRelease/mapping.txt'
+    )
+  end
+end

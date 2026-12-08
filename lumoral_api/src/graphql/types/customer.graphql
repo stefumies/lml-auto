@@ -1,0 +1,86 @@
+scalar Date
+
+enum LanguageCode {
+  """
+  English.
+  """
+  EN
+  """
+  Finnish.
+  """
+  FI
+  """
+  Swedish.
+  """
+  SV
+}
+
+type Customer {
+  id: ID!
+  authProviderId: ID!
+  deviceSerialNumber: String
+  email: String!
+  fullName: String!
+  reasonOfPurchase: [String!]!
+  timeZone: String!
+  schedule: Schedule
+  latestDoneTreatment: Treatment
+  languageCode: LanguageCode!
+  treatments(input: TreatmentDateRangeInput!): [Treatment!]!
+  stats: Stats!
+}
+
+type CustomerAccessToken {
+  accessToken: String!
+  expiresAt: Date!
+}
+
+type CustomerAccessTokenCreatePayload {
+  customerAccessToken: CustomerAccessToken!
+}
+
+type CustomerCreatePayload {
+  customer: Customer!
+}
+
+type CustomerUpdatePayload {
+  customer: Customer!
+}
+
+type CustomerDeletePayload {
+  id: ID!
+}
+
+input CustomerCreateInput {
+  acceptsMarketing: Boolean!
+  agreedsTermsAndConditions: Boolean!
+  deviceSerialNumber: String
+  email: String!
+  fullName: String!
+  password: String!
+  reasonOfPurchase: [String!]!
+  timeZone: String!
+  languageCode: LanguageCode
+}
+
+input CustomerUpdateInput {
+  fullName: String
+  email: String
+  deviceSerialNumber: String
+  timeZone: String
+  languageCode: LanguageCode
+}
+
+input CustomerDeleteInput {
+  authProviderId: ID!
+}
+
+type Query {
+  customer: Customer!
+}
+
+type Mutation {
+  customerCreate(input: CustomerCreateInput!): CustomerCreatePayload!
+  customerUpdate(input: CustomerUpdateInput!): CustomerUpdatePayload!
+  customerDelete(input: CustomerDeleteInput!): CustomerDeletePayload!
+}

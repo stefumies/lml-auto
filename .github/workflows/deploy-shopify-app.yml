@@ -1,0 +1,103 @@
+name: Deploy to Google Cloud
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'The environment to deploy to'
+        type: environment
+
+  workflow_call:
+    inputs:
+      environment:
+        description: 'The environment to deploy to'
+        type: string
+      GC_PROJECT_ID:
+        description: 'GC project id'
+        type: string
+        required: true
+      GC_REGION:
+        description: 'GC region'
+        type: string
+        required: true
+      TF_INFRA_DIR:
+        description: 'Terraform directory'
+        type: string
+        required: true
+      SHOPIFY_APP_HOST:
+        description: 'Shopify app host'
+        type: string
+        required: true
+    secrets:
+      GC_PROJECT_NUMBER:
+        required: true
+      SHOPIFY_API_KEY:
+        required: true
+      SHOPIFY_API_SECRET:
+        required: true
+      SHOPIFY_SCOPES:
+        required: true
+      APP_ACCESS_TOKEN:
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment || github.event.inputs.environment || 'dev' }}
+    env:
+      GC_PROJECT_NUMBER: ${{ secrets.GC_PROJECT_NUMBER }}
+      SHOPIFY_API_KEY: ${{secrets.SHOPIFY_API_KEY}}
+      SHOPIFY_API_SECRET: ${{secrets.SHOPIFY_API_SECRET}}
+      SHOPIFY_SCOPES: ${{secrets.SHOPIFY_SCOPES}}
+      APP_ACCESS_TOKEN: ${{secrets.APP_ACCESS_TOKEN}}
+      GC_PROJECT_ID: ${{ inputs.GC_PROJECT_ID }}
+      GC_REGION: ${{ inputs.GC_REGION }}
+      TF_INFRA_DIR: ${{ inputs.TF_INFRA_DIR }}
+      SHOPIFY_APP_HOST: ${{inputs.SHOPIFY_APP_HOST}}
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+    steps:
+      - name: 'Checkout'
+        uses: actions/checkout@v4
+
+      - name: 'Install Terraform'
+        uses: hashicorp/setup-terraform@v2
+
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: 'google-github-actions/auth@v1'
+        with:
+          workload_identity_provider: 'projects/${{ env.GC_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/default-identity-pool/providers/default-identity-provider'
+          service_account: 'lumoral-service-account@${{ env.GC_PROJECT_ID }}.iam.gserviceaccount.com'
+          token_format: 'access_token'
+
+      - name: Authenticate to Docker
+        uses: 'docker/login-action@v3'
+        with:
+          registry: ${{ env.GC_REGION }}-docker.pkg.dev
+          username: 'oauth2accesstoken'
+          password: '${{ steps.auth.outputs.access_token }}'
+
+      - name: Build and push
+        env:
+          GC_DOCKER_IMAGE: '${{ env.GC_REGION }}-docker.pkg.dev/${{ env.GC_PROJECT_ID }}/docker-repo/shopify:${{ github.sha }}'
+        working-directory: 'lumoral_shopify_app'
+        run: |-
+          docker build --pull . -f Dockerfile --platform linux/amd64 -t $GC_DOCKER_IMAGE
+          docker push $GC_DOCKER_IMAGE
+
+      - name: Deploy to Cloud Run
+        working-directory: 'infra/${{ env.TF_INFRA_DIR }}'
+        run: |-
+          terraform init -backend-config="access_token=${{ steps.auth.outputs.access_token }}"
+          terraform apply -auto-approve \
+            -var "access_token=${{ steps.auth.outputs.access_token }}" \
+            -var "git_sha=${{ github.sha }}" \
+            -var "gc_project=${{ env.GC_PROJECT_ID }}" \
+            -var "gc_region=${{ env.GC_REGION }}" \
+            -var "app_access_token"=${{env.APP_ACCESS_TOKEN}} \
+            -var "shopify_api_key=${{ env.SHOPIFY_API_KEY }}" \
+            -var "shopify_api_secret=${{ env.SHOPIFY_API_SECRET }}" \
+            -var "shopify_scopes=${{ env.SHOPIFY_SCOPES }}" \
+            -var "shopify_app_host=${{ env.SHOPIFY_APP_HOST }}"

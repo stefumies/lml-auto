@@ -1,0 +1,46 @@
+name: Deploy Shopify App Config Dev
+
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - 'lumoral_shopify_app/shopify.app.dev.toml'
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: dev
+    defaults:
+      run:
+        working-directory: lumoral_shopify_app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          check-latest: true
+          cache: npm
+          cache-dependency-path: lumoral_shopify_app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install backend dependencies
+        run: npm ci
+        working-directory: lumoral_shopify_app/web
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: lumoral_shopify_app/web/frontend
+
+      - name: Deploy app components to Shopify
+        env:
+          SHOPIFY_APP_AUTOMATION_TOKEN: ${{ secrets.SHOPIFY_APP_AUTOMATION_TOKEN_DEV }}
+        run: npx shopify app deploy --config dev --allow-updates
