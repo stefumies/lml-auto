@@ -1,0 +1,9 @@
+version: 2
+updates:
+  - package-ecosystem: "pub"
+    directories:
+    - "/lumoral_mobile_app"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    target-branch: "main"  
