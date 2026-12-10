@@ -116,58 +116,35 @@ Under **Dependabot rules**, update your two existing custom rules (`Critical CVE
 
 ---
 
-## Auto-Merge Setup (Planned — Not Enabled Yet)
+## Auto-Merge Setup (Active in Test Repo)
 
-Auto-merge **cannot** be configured inside `.github/dependabot.yml` and **does not require AI**. GitHub's native approach uses a small **GitHub Actions workflow** combined with repository auto-merge and branch protection rules.
+Auto-merge **cannot** be configured inside `.github/dependabot.yml` and **does not require AI**. It is now configured via `.github/workflows/dependabot-auto-merge.yml`.
 
-### Prerequisites (Important for This Repository)
+### What Was Done for the Test Repo
 
-> **Safety warning:** Do **not** enable auto-merge until `pull_request` CI checks are added and required on `main`:
-> - `.github/workflows/api.yml` and `.github/workflows/shopify-app.yml` currently only trigger on `push` (not `pull_request`), and merging to `main` triggers **production deployments**.
-> - `.github/workflows/client-app.yml` currently only runs `pull_request` checks against `dev`, whereas Dependabot security PRs always target the default branch (`main`).
-> - Without required `pull_request` checks on `main`, auto-merge would merge Dependabot PRs straight into `main` untested and deploy to production.
+1. **Temporarily disabled existing CI/deploy workflows:** Moved the 7 pre-existing workflows (`api.yml`, `client-app.yml`, `deploy-api.yml`, `deploy-shopify-app.yml`, `shopify-app.yml`, `shopify-config-dev.yml`, `shopify-config-prod.yml`) from `.github/workflows/` to `.github/workflows-disabled/` so they will not run or trigger deployments while testing.
+2. **Created `.github/workflows/dependabot-auto-merge.yml`:**
+   - Triggers on `pull_request_target` (`opened`, `synchronize`, `reopened`) exclusively when `github.actor == 'dependabot[bot]'`.
+   - Uses `dependabot/fetch-metadata@v2` to read the ecosystem, directory, dependencies, and highest semver bump (`update-type`).
+   - Approves and merges **`semver-patch`** and **`semver-minor`** PRs (`gh pr merge --auto --squash "$PR_URL" || gh pr merge --squash "$PR_URL"` so it works both with branch protection enabled and in a test repo without branch protection).
+   - Skips **`semver-major`** bumps (for grouped PRs, if *any* package in the group is a major bump, `update-type` is `semver-major` and it waits for manual/AI review).
 
-1. **Add `pull_request` test/build checks targeting `main`** for `lumoral_api`, `lumoral_functions`, `lumoral_mobile_app`, and `lumoral_shopify_app` (ensuring deployment jobs remain `push`-only and never run on PRs).
-2. **Enable repository auto-merge:** Go to **Settings → General → Pull Requests** and enable **Allow auto-merge**.
-3. **Configure Branch Protection / Ruleset on `main`:** Require the relevant PR test/build status checks to pass before merging.
-4. *(If your branch rule requires PR approvals)* Under **Settings → Actions → General → Workflow permissions**, enable **Allow GitHub Actions to create and approve pull requests** (or use a dedicated GitHub App token).
+### GitHub Settings to Enable Auto-Merge in the Test Repo
 
-### Reference Workflow (To Add When Ready)
+1. **Re-enable GitHub Actions:**
+   - Go to **Settings → Actions → General → Actions permissions** → select **Allow all actions and reusable workflows**.
+   - Under **Workflow permissions** → select **Read and write permissions** and check **Allow GitHub Actions to create and approve pull requests**.
+2. **Enable repository auto-merge:**
+   - Go to **Settings → General → Pull Requests** → check **Allow auto-merge**.
+3. **Trigger on any already-open Dependabot PRs:**
+   - Newly opened Dependabot PRs trigger automatically. For PRs that were already open before enabling Actions, comment `@dependabot rebase` on the PR to trigger `synchronize`.
 
-When ready to enable auto-merge, add `.github/workflows/dependabot-auto-merge.yml` to auto-merge safe `patch` and `minor` Dependabot PRs once required checks pass (leaving `major` updates for manual or AI review):
+### Before Promoting to Production (Important Safety Steps)
 
-```yaml
-name: Dependabot Auto-Merge
-
-on:
-  pull_request_target:
-
-permissions:
-  contents: write
-  pull-requests: write
-
-jobs:
-  auto-merge:
-    runs-on: ubuntu-latest
-    if: github.actor == 'dependabot[bot]'
-    steps:
-      - name: Fetch Dependabot metadata
-        id: metadata
-        uses: dependabot/fetch-metadata@v2
-
-      - name: Approve and enable auto-merge for patch/minor updates
-        if: >-
-          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-minor'
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh pr review --approve "$PR_URL"
-          gh pr merge --auto --squash "$PR_URL"
-```
-
-*Note: For grouped Dependabot PRs, `steps.metadata.outputs.update-type` reflects the highest semver bump in the group (so a group containing any `major` bump will not auto-merge under the rule above and will wait for manual/AI review).*
+> **Warning:** Before restoring the disabled workflows in production, add `pull_request` test/build checks on `main` and require them in Branch Protection / Rulesets:
+> - `api.yml` and `shopify-app.yml` currently only trigger on `push` (not `pull_request`), and merging to `main` triggers **production deployments**.
+> - `client-app.yml` currently only runs `pull_request` checks against `dev`, whereas Dependabot security PRs target the default branch (`main`).
+> - To restore the disabled workflows later: `mv .github/workflows-disabled/*.yml .github/workflows/ && rmdir .github/workflows-disabled`.
 
 ---
 
