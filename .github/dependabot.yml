@@ -1,13 +1,149 @@
 version: 2
+
+# Dependabot configuration structured by the 4 root project folders:
+#   1. lumoral_api
+#   2. lumoral_functions (sub-folders: schedule, update_store)
+#   3. lumoral_mobile_app (root + sub-folders: android, ios)
+#   4. lumoral_shopify_app (root + sub-folders: web, web/frontend)
+#
+# Behavior notes (see DEPEND.md for full GitHub configuration instructions):
+# - `open-pull-requests-limit: 0` disables unsolicited scheduled version-update PRs
+#   so Dependabot only opens PRs when security alerts trigger them.
+# - Each root project uses a single project-level group (`patterns: ["*"]`) covering
+#   all dependencies and all semver update levels (patch, minor, major) together.
+# - `applies-to: "security-updates"` is required by Dependabot so the group rule
+#   applies to security update PRs (otherwise Dependabot defaults to version-updates).
+# - Severity filtering (Critical & High only) is NOT supported in dependabot.yml;
+#   it must be configured in GitHub Repository Settings -> Code security -> Dependabot rules.
+
 updates:
-  - package-ecosystem: "pub"
-    directories:
-    - "/lumoral_mobile_app"
+  # ---------------------------------------------------------------------------
+  # 1. lumoral_api (Node.js, Dockerfile, Docker Compose)
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "npm"
+    directory: "/lumoral_api"
     schedule:
       interval: "monthly"
     open-pull-requests-limit: 0
     groups:
-      security-updates:
+      lumoral-api:
         applies-to: "security-updates"
         patterns:
-        - "*"
+          - "*"
+
+  - package-ecosystem: "docker"
+    directory: "/lumoral_api"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    groups:
+      lumoral-api:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
+
+  - package-ecosystem: "docker-compose"
+    directory: "/lumoral_api"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    groups:
+      lumoral-api:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
+
+  # ---------------------------------------------------------------------------
+  # 2. lumoral_functions (Google Cloud Functions: schedule, update_store)
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "npm"
+    directories:
+      - "/lumoral_functions/schedule"
+      - "/lumoral_functions/update_store"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    groups:
+      lumoral-functions:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
+
+  # ---------------------------------------------------------------------------
+  # 3. lumoral_mobile_app (Flutter / Dart, Android Gradle, Android & iOS Fastlane)
+  # Note: ios/Podfile & macos/Podfile are excluded (CocoaPods is not natively
+  # supported by Dependabot and is managed by Flutter via pubspec.yaml).
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "pub"
+    directory: "/lumoral_mobile_app"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    groups:
+      lumoral-mobile-app:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
+
+  - package-ecosystem: "gradle"
+    directory: "/lumoral_mobile_app/android"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    groups:
+      lumoral-mobile-app:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
+
+  - package-ecosystem: "bundler"
+    directories:
+      - "/lumoral_mobile_app/android"
+      - "/lumoral_mobile_app/ios"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    groups:
+      lumoral-mobile-app:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
+
+  # ---------------------------------------------------------------------------
+  # 4. lumoral_shopify_app (Root CLI, web, web/frontend, Dockerfile, Compose)
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "npm"
+    directories:
+      - "/lumoral_shopify_app"
+      - "/lumoral_shopify_app/web"
+      - "/lumoral_shopify_app/web/frontend"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    groups:
+      lumoral-shopify-app:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
+
+  - package-ecosystem: "docker"
+    directory: "/lumoral_shopify_app"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    groups:
+      lumoral-shopify-app:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
+
+  - package-ecosystem: "docker-compose"
+    directory: "/lumoral_shopify_app"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    groups:
+      lumoral-shopify-app:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
