@@ -154,3 +154,26 @@ Auto-merge **cannot** be configured inside `.github/dependabot.yml` and **does n
 1. **Webhook / Action Trigger (`dependabot_alert`):** Listen for `created` / `reopened` alerts with `severity` in `["high", "critical"]` and map `manifest_path` to its root project (`lumoral_api`, `lumoral_functions`, `lumoral_mobile_app`, `lumoral_shopify_app`).
 2. **Bundle Non-Essential Updates:** On a High/Critical trigger, check out the PR branch and apply non-essential updates across that project (and its sub-folders, e.g., both `schedule` and `update_store`) in the same PR.
 3. **AI-Assisted Triage & Major-Bump Handling:** Run project test/build suites, summarize CVEs and changelogs, and assist with `major` / breaking updates that deterministic auto-merge leaves for review.
+
+---
+
+## Current Checkpoint (Resume Here)
+
+<!-- Conversation ID: c232f8de-bef0-4fc2-b3a4-66279a43c573 | Commit: 24417cb95b9654961c6e04a1f6d901beaf5f7a4d | Date: 2026-12-10 -->
+
+- **Conversation ID:** `c232f8de-bef0-4fc2-b3a4-66279a43c573`
+- **Last Local Commit Before Checkpoint:** `24417cb95b9654961c6e04a1f6d901beaf5f7a4d` *(note: PR `#30` merged on remote `main` after this commit; run `git pull` before continuing)*
+- **What Is Working & Verified on Test Repo (`stefumies/lml-auto`):**
+  - `.github/dependabot.yml` covers the 4 root projects (`lumoral_api`, `lumoral_functions`, `lumoral_mobile_app`, `lumoral_shopify_app`), with Terraform (`infra/`) and `github-actions` excluded and `open-pull-requests-limit: 0`.
+  - GitHub custom Dependabot triage rules (`Critical CVEs` and `High CVEs`) are active with `ecosystem:Pub ecosystem:npm ecosystem:Maven ecosystem:RubyGems`, and the global Dependabot security updates toggle is disabled.
+  - GitHub Actions policy (`Allow Dependabot Auto-Merge`) is active allowing `pull_request_target` for `.github/workflows/dependabot-auto-merge.yml`.
+  - Old CI/deploy workflows are temporarily parked in `.github/workflows-disabled/`.
+  - **Verified live results:**
+    - **PR `#30`** (`Bump the lumoral-functions group across 2 directories with 6 updates`) — grouped across `schedule` + `update_store`, triggered `Dependabot Auto-Merge`, and **auto-merged**.
+    - **PR `#31`** (`Bump the lumoral-shopify-app group across 3 directories with 16 updates`) — grouped across all 3 Shopify npm directories, triggered `Dependabot Auto-Merge`, and **intentionally stayed open** (contains a `semver-major` bump).
+    - **Known failure to decide on next:** `bundler` (`lumoral_mobile_app/android` & `ios` Fastlane `Gemfile.lock`) failed in Dependabot Updates (`arm64-darwin-23` platform / `Pluginfile`) — decide whether to remove `bundler` / `ecosystem:RubyGems` or fix the lockfiles.
+- **Next Steps When Resuming:**
+  1. Run `git pull` to sync merged PR `#30`.
+  2. Decide whether to drop `bundler` (Fastlane Ruby gems) from `.github/dependabot.yml` and `ecosystem:RubyGems` from the triage rules.
+  3. Piggyback non-essential updates onto High/Critical PRs (either via a workflow step before auto-merge or via Webhooks + AI) so a single High/Critical release also catches up on safe smaller updates.
+  4. Add AI review/triage for `major` bumps (like PR `#31`) and restore `.github/workflows-disabled/` with `pull_request` checks on `main` + branch protection before moving to production.
