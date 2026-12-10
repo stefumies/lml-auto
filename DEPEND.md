@@ -124,7 +124,7 @@ Auto-merge **cannot** be configured inside `.github/dependabot.yml` and **does n
 
 1. **Temporarily disabled existing CI/deploy workflows:** Moved the 7 pre-existing workflows (`api.yml`, `client-app.yml`, `deploy-api.yml`, `deploy-shopify-app.yml`, `shopify-app.yml`, `shopify-config-dev.yml`, `shopify-config-prod.yml`) from `.github/workflows/` to `.github/workflows-disabled/` so they will not run or trigger deployments while testing.
 2. **Created `.github/workflows/dependabot-auto-merge.yml`:**
-   - Triggers on `pull_request_target` (`opened`, `synchronize`, `reopened`) exclusively when `github.actor == 'dependabot[bot]'`.
+   - Triggers on `pull_request_target` (`opened`, `synchronize`, `reopened`) exclusively when `github.event.pull_request.user.login == 'dependabot[bot]'` (checking PR author rather than `github.actor` so manually reopening a Dependabot PR also triggers it).
    - Uses `dependabot/fetch-metadata@v2` to read the ecosystem, directory, dependencies, and highest semver bump (`update-type`).
    - Approves and merges **`semver-patch`** and **`semver-minor`** PRs (`gh pr merge --auto --squash "$PR_URL" || gh pr merge --squash "$PR_URL"` so it works both with branch protection enabled and in a test repo without branch protection).
    - Skips **`semver-major`** bumps (for grouped PRs, if *any* package in the group is a major bump, `update-type` is `semver-major` and it waits for manual/AI review).
