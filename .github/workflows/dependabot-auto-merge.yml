@@ -31,9 +31,7 @@ jobs:
       # To also auto-merge major updates during testing, add:
       #   || steps.metadata.outputs.update-type == 'version-update:semver-major'
       - name: Approve and auto-merge patch/minor updates
-        if: >-
-          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-minor'
+        if: steps.metadata.outputs.update-type == 'version-update:semver-patch' || steps.metadata.outputs.update-type == 'version-update:semver-minor'
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -134,6 +134,7 @@ Auto-merge **cannot** be configured inside `.github/dependabot.yml` and **does n
 1. **Re-enable GitHub Actions:**
    - Go to **Settings → Actions → General → Actions permissions** → select **Allow all actions and reusable workflows**.
    - Under **Workflow permissions** → select **Read and write permissions** and check **Allow GitHub Actions to create and approve pull requests**.
+   - *(Public repos only)* Go to **Settings → Actions → Policies** and add an Actions event policy allowing `pull_request_target` for `.github/workflows/dependabot-auto-merge.yml` (GitHub blocks `pull_request_target` on public repos by default; private repos do not need this).
 2. **Enable repository auto-merge:**
    - Go to **Settings → General → Pull Requests** → check **Allow auto-merge**.
 3. **Trigger on any already-open Dependabot PRs:**
