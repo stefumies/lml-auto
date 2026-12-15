@@ -42,6 +42,7 @@ The workflow runs in two ways:
      | `base_branch` | `dev` | Target branch to branch from and open the PR against. |
      | `target_version` | *(empty)* | Override the target Flutter version (e.g. `3.35.0`). Leave blank to automatically use the latest `stable` release. |
      | `dry_run` | `false` | If `true`, runs polling, AI upgrade, and tests, prints `git diff --stat` to the Job Summary, and exits **without** pushing a branch or opening a PR. |
+     | `poll_only` | `false` | If `true`, runs only Job 1 (`poll_flutter_release`), writes the poll summary table, and skips Job 2 completely (no Flutter download, no AI tokens, no PR). |
 
 ### Execution Flow (2 Jobs)
 
@@ -130,16 +131,19 @@ When `.github/workflows-disabled/client-app.yml` is restored to `.github/workflo
 
 ---
 
-## First-Time Verification (Recommended 3-Step Test)
+## First-Time Verification (Recommended Steps)
 
-1. **Dry Run (Safe First Test):**
+1. **Poll-Only Check (Zero-Token Smoke Test):**
    - Go to **Actions → Flutter SDK Update Agent → Run workflow**.
-   - Set `base_branch: dev` and `dry_run: true`, then click **Run workflow**.
+   - Set `base_branch: dev` and `poll_only: true`, then click **Run workflow**.
+   - Open the completed run and check the **Summary** tab: confirm Job 1 detected the pinned and latest stable Flutter versions and Job 2 was skipped.
+2. **Dry Run (Full Upgrade Without Pushing):**
+   - Trigger **Run workflow** with `base_branch: dev`, `poll_only: false`, and `dry_run: true`.
    - Open the completed run and check the **Summary** tab: confirm Job 1 detected the newer Flutter version, Job 2 ran Gemini CLI + Flutter checks, and no branch/PR was created.
-2. **Live PR Run:**
-   - Trigger **Run workflow** again with `base_branch: dev` and `dry_run: false`.
+3. **Live PR Run:**
+   - Trigger **Run workflow** again with `base_branch: dev`, `poll_only: false`, and `dry_run: false`.
    - Confirm a new Pull Request (`chore(mobile): upgrade Flutter SDK from <old> to <new>`) opens against `dev` with the version pin, Android updates, refactoring summary, and test results.
-3. **No-Op / Idempotency Check:**
+4. **No-Op / Idempotency Check:**
    - While that PR is open, trigger **Run workflow** one more time.
    - Confirm Job 1 finishes in ~5 seconds with `"Already tracked in open PR"` and Job 2 is skipped completely.
 

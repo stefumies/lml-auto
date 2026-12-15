@@ -21,6 +21,11 @@ on:
         required: false
         default: false
         type: boolean
+      poll_only:
+        description: 'Only run the release poll and exit without running the AI upgrade or tests'
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: flutter-sdk-update-agent
@@ -28,6 +33,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   poll_flutter_release:
@@ -153,12 +159,15 @@ jobs:
             echo "| **Current Version** | \`${CURRENT_VERSION}\` |"
             echo "| **Latest Stable** | \`${TARGET_VERSION}\` (Dart \`${DART_SDK_VERSION}\`, released \`${RELEASE_DATE}\`) |"
             echo "| **Result** | ${STATUS_MSG} |"
+            if [ "${{ inputs.poll_only }}" = "true" ]; then
+              echo "| **Mode** | \`poll_only\` (skipping upgrade job) |"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
   upgrade_and_open_pr:
     name: AI Upgrade, Test & Open PR
     needs: poll_flutter_release
-    if: needs.poll_flutter_release.outputs.update_available == 'true'
+    if: needs.poll_flutter_release.outputs.update_available == 'true' && inputs.poll_only != true
     runs-on: ubuntu-latest
     permissions:
       contents: write
