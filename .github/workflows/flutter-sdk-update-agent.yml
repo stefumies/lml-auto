@@ -26,6 +26,11 @@ on:
         required: false
         default: false
         type: boolean
+      skip_ai:
+        description: 'Skip Gemini CLI (no GEMINI_API_KEY needed); only bump FLUTTER_VERSION, run checks, and open PR'
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: flutter-sdk-update-agent
@@ -248,6 +253,7 @@ jobs:
 
       - name: Render Gemini agent prompt
         id: render_prompt
+        if: inputs.skip_ai != true
         shell: bash
         env:
           CURRENT_VERSION: ${{ needs.poll_flutter_release.outputs.current_version }}
@@ -281,7 +287,10 @@ jobs:
           '
 
       - name: Run Gemini CLI Flutter Upgrade Agent
+        if: inputs.skip_ai != true
         uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
           prompt: ${{ steps.render_prompt.outputs.prompt }}
@@ -300,6 +309,31 @@ jobs:
                 ]
               }
             }
+
+      - name: Pin Flutter version without AI (skip_ai mode)
+        if: inputs.skip_ai == true
+        shell: bash
+        env:
+          WORKFLOW_FILE: ${{ needs.poll_flutter_release.outputs.workflow_file }}
+          CURRENT_VERSION: ${{ needs.poll_flutter_release.outputs.current_version }}
+          TARGET_VERSION: ${{ needs.poll_flutter_release.outputs.target_version }}
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("node:fs");
+            const file = process.env.WORKFLOW_FILE;
+            const current = process.env.CURRENT_VERSION;
+            const target = process.env.TARGET_VERSION;
+            const content = fs.readFileSync(file, "utf8");
+            const escaped = current.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const re = new RegExp(`(^\\s*FLUTTER_VERSION\\s*:\\s*[\x27"]?)${escaped}([\x27"]?)`, "m");
+            if (!re.test(content)) {
+              console.error(`Could not find FLUTTER_VERSION: ${current} in ${file}`);
+              process.exit(1);
+            }
+            fs.writeFileSync(file, content.replace(re, `$1${target}$2`), "utf8");
+          '
+          echo "Pinned FLUTTER_VERSION=${TARGET_VERSION} in ${WORKFLOW_FILE} (skip_ai mode)"
 
       - name: Deterministic verification gate (pub get, analyze, test)
         id: verify
@@ -382,6 +416,7 @@ jobs:
           ANALYZE_OK: ${{ steps.verify.outputs.analyze_ok }}
           TEST_OK: ${{ steps.verify.outputs.test_ok }}
           HAS_SECRETS: ${{ steps.secrets.outputs.has_app_secrets }}
+          SKIP_AI: ${{ inputs.skip_ai == true }}
         run: |
           set -euo pipefail
 
@@ -402,6 +437,7 @@ jobs:
           2. Verify CI checks (\`client-app.yml\`) on this PR.
 
           #### Additional notes
+          - AI upgrade skipped (\`skip_ai\`): \`${SKIP_AI}\`
           - \`flutter pub get\`: \`${PUB_OK}\`
           - \`flutter analyze .\`: \`${ANALYZE_OK}\` (app dev secrets hydrated: \`${HAS_SECRETS}\`)
           - \`flutter test\`: \`${TEST_OK}\`

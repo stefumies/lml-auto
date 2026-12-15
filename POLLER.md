@@ -43,6 +43,7 @@ The workflow runs in two ways:
      | `target_version` | *(empty)* | Override the target Flutter version (e.g. `3.35.0`). Leave blank to automatically use the latest `stable` release. |
      | `dry_run` | `false` | If `true`, runs polling, AI upgrade, and tests, prints `git diff --stat` to the Job Summary, and exits **without** pushing a branch or opening a PR. |
      | `poll_only` | `false` | If `true`, runs only Job 1 (`poll_flutter_release`), writes the poll summary table, and skips Job 2 completely (no Flutter download, no AI tokens, no PR). |
+     | `skip_ai` | `false` | If `true`, skips Gemini CLI (no `GEMINI_API_KEY` needed), deterministically bumps `FLUTTER_VERSION`, runs Flutter checks, and opens the PR (unless `dry_run` is also `true`). |
 
 ### Execution Flow (2 Jobs)
 
