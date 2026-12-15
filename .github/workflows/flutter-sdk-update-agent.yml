@@ -1,0 +1,447 @@
+name: Flutter SDK Update Agent
+
+on:
+  schedule:
+    # Weekly check every Monday at 08:00 UTC
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+    inputs:
+      base_branch:
+        description: 'Target base branch for the upgrade PR'
+        required: false
+        default: 'dev'
+        type: string
+      target_version:
+        description: 'Optional Flutter version override (defaults to latest stable)'
+        required: false
+        default: ''
+        type: string
+      dry_run:
+        description: 'Run poll, AI upgrade, and tests without pushing or opening a PR'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: flutter-sdk-update-agent
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  poll_flutter_release:
+    name: Poll Flutter Release Metadata
+    runs-on: ubuntu-latest
+    outputs:
+      update_available: ${{ steps.poll.outputs.update_available }}
+      base_branch: ${{ steps.poll.outputs.base_branch }}
+      current_version: ${{ steps.poll.outputs.current_version }}
+      target_version: ${{ steps.poll.outputs.target_version }}
+      dart_sdk_version: ${{ steps.poll.outputs.dart_sdk_version }}
+      release_date: ${{ steps.poll.outputs.release_date }}
+      release_hash: ${{ steps.poll.outputs.release_hash }}
+      workflow_file: ${{ steps.poll.outputs.workflow_file }}
+      branch_name: ${{ steps.poll.outputs.branch_name }}
+    steps:
+      - name: Determine base branch
+        id: branch
+        shell: bash
+        run: |
+          BASE="${{ inputs.base_branch }}"
+          if [ -z "$BASE" ]; then
+            BASE="dev"
+          fi
+          echo "base_branch=${BASE}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout base branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.branch.outputs.base_branch }}
+          token: ${{ secrets.SDK_POLLER_PAT || secrets.GITHUB_TOKEN }}
+          fetch-depth: 1
+
+      - name: Poll official Flutter release metadata & compare versions
+        id: poll
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.SDK_POLLER_PAT || secrets.GITHUB_TOKEN }}
+          BASE_BRANCH: ${{ steps.branch.outputs.base_branch }}
+          TARGET_OVERRIDE: ${{ inputs.target_version }}
+        run: |
+          set -euo pipefail
+
+          # 1. Locate active client-app.yml workflow file
+          WORKFLOW_FILE=""
+          if [ -f ".github/workflows/client-app.yml" ]; then
+            WORKFLOW_FILE=".github/workflows/client-app.yml"
+          elif [ -f ".github/workflows-disabled/client-app.yml" ]; then
+            WORKFLOW_FILE=".github/workflows-disabled/client-app.yml"
+          else
+            echo "::error::Could not find client-app.yml in .github/workflows/ or .github/workflows-disabled/"
+            exit 1
+          fi
+
+          # 2. Read currently pinned FLUTTER_VERSION
+          CURRENT_VERSION=$(grep -E '^\s*FLUTTER_VERSION\s*:' "$WORKFLOW_FILE" | head -n1 | sed -E "s/.*FLUTTER_VERSION\s*:\s*['\"]?([^'\"#[:space:]]+).*/\1/")
+          if [ -z "$CURRENT_VERSION" ]; then
+            echo "::error::FLUTTER_VERSION not found in $WORKFLOW_FILE"
+            exit 1
+          fi
+
+          # 3. Poll Flutter official GCS release feed (metadata only, no SDK binary download)
+          MANIFEST_JSON=$(curl -fsSL "https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json")
+
+          if [ -n "$TARGET_OVERRIDE" ]; then
+            RELEASE_ENTRY=$(echo "$MANIFEST_JSON" | jq -c --arg v "$TARGET_OVERRIDE" '[.releases[] | select(.version == $v)] | first')
+            if [ "$RELEASE_ENTRY" = "null" ] || [ -z "$RELEASE_ENTRY" ]; then
+              echo "::error::Requested target_version '$TARGET_OVERRIDE' was not found in Flutter release manifest."
+              exit 1
+            fi
+          else
+            STABLE_HASH=$(echo "$MANIFEST_JSON" | jq -r '.current_release.stable')
+            RELEASE_ENTRY=$(echo "$MANIFEST_JSON" | jq -c --arg h "$STABLE_HASH" '[.releases[] | select(.hash == $h and .channel == "stable")] | first')
+          fi
+
+          TARGET_VERSION=$(echo "$RELEASE_ENTRY" | jq -r '.version')
+          DART_SDK_VERSION=$(echo "$RELEASE_ENTRY" | jq -r '.dart_sdk_version // ""' | awk '{print $1}')
+          RELEASE_DATE=$(echo "$RELEASE_ENTRY" | jq -r '.release_date // ""')
+          RELEASE_HASH=$(echo "$RELEASE_ENTRY" | jq -r '.hash // ""')
+          BRANCH_NAME="chore/sdk-flutter-${TARGET_VERSION}"
+
+          # 4. Compare versions & check idempotency
+          UPDATE_AVAILABLE="false"
+          STATUS_MSG="Up to date"
+
+          if [ "$CURRENT_VERSION" = "$TARGET_VERSION" ]; then
+            STATUS_MSG="Up to date (${CURRENT_VERSION})"
+          elif [ "$(printf '%s\n%s\n' "$CURRENT_VERSION" "$TARGET_VERSION" | sort -V | tail -n1)" != "$TARGET_VERSION" ]; then
+            STATUS_MSG="Pinned version (${CURRENT_VERSION}) is already newer than target (${TARGET_VERSION})"
+          else
+            EXISTING_PR=$(gh pr list --head "$BRANCH_NAME" --state open --json url --jq '.[0].url // ""')
+            EXISTING_BRANCH=$(git ls-remote --heads origin "$BRANCH_NAME" | wc -l | tr -d ' ')
+            if [ -n "$EXISTING_PR" ]; then
+              STATUS_MSG="Already tracked in open PR: ${EXISTING_PR}"
+            elif [ "$EXISTING_BRANCH" -gt 0 ] && [ "${{ inputs.dry_run }}" != "true" ]; then
+              STATUS_MSG="Branch ${BRANCH_NAME} already exists on origin (delete branch or re-open PR to retry)"
+            else
+              UPDATE_AVAILABLE="true"
+              STATUS_MSG="Update available: ${CURRENT_VERSION} -> ${TARGET_VERSION}"
+            fi
+          fi
+
+          {
+            echo "update_available=${UPDATE_AVAILABLE}"
+            echo "base_branch=${BASE_BRANCH}"
+            echo "current_version=${CURRENT_VERSION}"
+            echo "target_version=${TARGET_VERSION}"
+            echo "dart_sdk_version=${DART_SDK_VERSION}"
+            echo "release_date=${RELEASE_DATE}"
+            echo "release_hash=${RELEASE_HASH}"
+            echo "workflow_file=${WORKFLOW_FILE}"
+            echo "branch_name=${BRANCH_NAME}"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Flutter SDK Poll Summary"
+            echo ""
+            echo "| Field | Value |"
+            echo "| :--- | :--- |"
+            echo "| **Checked At (UTC)** | \`$(date -u +"%Y-%m-%dT%H:%M:%SZ")\` |"
+            echo "| **Base Branch** | \`${BASE_BRANCH}\` |"
+            echo "| **Workflow Pin File** | \`${WORKFLOW_FILE}\` |"
+            echo "| **Current Version** | \`${CURRENT_VERSION}\` |"
+            echo "| **Latest Stable** | \`${TARGET_VERSION}\` (Dart \`${DART_SDK_VERSION}\`, released \`${RELEASE_DATE}\`) |"
+            echo "| **Result** | ${STATUS_MSG} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  upgrade_and_open_pr:
+    name: AI Upgrade, Test & Open PR
+    needs: poll_flutter_release
+    if: needs.poll_flutter_release.outputs.update_available == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Verify PAT configuration before running agent
+        if: inputs.dry_run != true
+        shell: bash
+        env:
+          HAS_PAT: ${{ secrets.SDK_POLLER_PAT != '' }}
+          WORKFLOW_FILE: ${{ needs.poll_flutter_release.outputs.workflow_file }}
+        run: |
+          if [ "$HAS_PAT" != "true" ]; then
+            if [ "$WORKFLOW_FILE" = ".github/workflows/client-app.yml" ]; then
+              echo "::error::SDK_POLLER_PAT secret is required when updating .github/workflows/client-app.yml (GITHUB_TOKEN cannot push workflow edits or trigger downstream PR CI)."
+              exit 1
+            else
+              echo "::warning::SDK_POLLER_PAT is not set; falling back to GITHUB_TOKEN. Note that PRs opened by GITHUB_TOKEN will not trigger downstream client-app.yml CI once un-archived."
+            fi
+          fi
+
+      - name: Checkout base branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.poll_flutter_release.outputs.base_branch }}
+          token: ${{ secrets.SDK_POLLER_PAT || secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Create upgrade branch
+        shell: bash
+        run: |
+          git config user.name "flutter-sdk-agent[bot]"
+          git config user.email "flutter-sdk-agent[bot]@users.noreply.github.com"
+          git checkout -b "${{ needs.poll_flutter_release.outputs.branch_name }}"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+          cache-dependency-path: lumoral_mobile_app/android
+
+      - name: Setup Target Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ needs.poll_flutter_release.outputs.target_version }}
+          channel: 'stable'
+          cache: true
+          cache-key: 'flutter-:os:-:channel:-:version:-:arch:'
+
+      - name: Hydrate optional app dev secrets for analysis & tests
+        id: secrets
+        shell: bash
+        working-directory: ./lumoral_mobile_app
+        env:
+          ENV_G_DART_BASE64: ${{ secrets.DEV_ENV_G_DART_BASE64 }}
+          GOOGLE_APPLICATION_CREDENTIALS_BASE64: ${{ secrets.DEV_GOOGLE_APPLICATION_CREDENTIALS_BASE64 }}
+        run: |
+          set -euo pipefail
+          HAS_SECRETS="false"
+          if [ -n "$ENV_G_DART_BASE64" ]; then
+            echo "$ENV_G_DART_BASE64" | openssl enc -base64 -d -A -out lib/env.g.dart
+            HAS_SECRETS="true"
+          fi
+          if [ -n "$GOOGLE_APPLICATION_CREDENTIALS_BASE64" ]; then
+            echo "$GOOGLE_APPLICATION_CREDENTIALS_BASE64" | openssl enc -base64 -d -A -out firebase-adminsdk.json
+            echo "GOOGLE_APPLICATION_CREDENTIALS=${PWD}/firebase-adminsdk.json" >> "$GITHUB_ENV"
+            curl -sL https://firebase.tools | bash
+            dart pub global activate flutterfire_cli
+            export PATH="$PATH:$HOME/.pub-cache/bin"
+            flutterfire configure --project=koite-app-dev --android-package-name=com.koiteHealth.lumoral_mobile_app --platforms="android" --out=lib/firebase_options.dart --yes
+            # Ensure flutterfire configure never leaves unintended native changes before the agent starts
+            git checkout -- ios/ android/app/build.gradle 2>/dev/null || true
+          fi
+          echo "has_app_secrets=${HAS_SECRETS}" >> "$GITHUB_OUTPUT"
+
+      - name: Render Gemini agent prompt
+        id: render_prompt
+        shell: bash
+        env:
+          CURRENT_VERSION: ${{ needs.poll_flutter_release.outputs.current_version }}
+          TARGET_VERSION: ${{ needs.poll_flutter_release.outputs.target_version }}
+          TARGET_DART_VERSION: ${{ needs.poll_flutter_release.outputs.dart_sdk_version }}
+          RELEASE_DATE: ${{ needs.poll_flutter_release.outputs.release_date }}
+          RELEASE_HASH: ${{ needs.poll_flutter_release.outputs.release_hash }}
+          WORKFLOW_FILE: ${{ needs.poll_flutter_release.outputs.workflow_file }}
+          BASE_BRANCH: ${{ needs.poll_flutter_release.outputs.base_branch }}
+          HAS_APP_SECRETS: ${{ steps.secrets.outputs.has_app_secrets }}
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("node:fs");
+            let tpl = fs.readFileSync(".github/prompts/flutter-sdk-upgrade.md", "utf8");
+            const vars = [
+              "CURRENT_VERSION",
+              "TARGET_VERSION",
+              "TARGET_DART_VERSION",
+              "RELEASE_DATE",
+              "RELEASE_HASH",
+              "WORKFLOW_FILE",
+              "BASE_BRANCH",
+              "HAS_APP_SECRETS",
+            ];
+            for (const key of vars) {
+              tpl = tpl.replaceAll(`{{${key}}}`, process.env[key] ?? "");
+            }
+            const delimiter = "GEMINI_PROMPT_EOF_" + Date.now();
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `prompt<<${delimiter}\n${tpl}\n${delimiter}\n`);
+          '
+
+      - name: Run Gemini CLI Flutter Upgrade Agent
+        uses: google-github-actions/run-gemini-cli@v0
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          prompt: ${{ steps.render_prompt.outputs.prompt }}
+          settings: |-
+            {
+              "maxSessionTurns": 40,
+              "tools": {
+                "core": [
+                  "read_file",
+                  "write_file",
+                  "replace",
+                  "list_directory",
+                  "glob",
+                  "grep_search",
+                  "run_shell_command"
+                ]
+              }
+            }
+
+      - name: Deterministic verification gate (pub get, analyze, test)
+        id: verify
+        shell: bash
+        working-directory: ./lumoral_mobile_app
+        run: |
+          set +e
+          flutter pub get
+          PUB_RC=$?
+          flutter analyze .
+          ANALYZE_RC=$?
+          flutter test
+          TEST_RC=$?
+
+          echo "pub_ok=$([ $PUB_RC -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "analyze_ok=$([ $ANALYZE_RC -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "test_ok=$([ $TEST_RC -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+          ALL_OK="false"
+          if [ $PUB_RC -eq 0 ] && [ $ANALYZE_RC -eq 0 ] && [ $TEST_RC -eq 0 ]; then
+            ALL_OK="true"
+          fi
+          echo "all_ok=${ALL_OK}" >> "$GITHUB_OUTPUT"
+
+      - name: Clean temporary secret files & validate modified scope
+        id: scope
+        shell: bash
+        env:
+          WORKFLOW_FILE: ${{ needs.poll_flutter_release.outputs.workflow_file }}
+        run: |
+          set -euo pipefail
+          rm -f lumoral_mobile_app/lib/env.g.dart \
+                lumoral_mobile_app/lib/firebase_options.dart \
+                lumoral_mobile_app/firebase-adminsdk.json \
+                lumoral_mobile_app/firebase.json \
+                lumoral_mobile_app/android/app/google-services.json \
+                lumoral_mobile_app/android/keystore.properties \
+                lumoral_mobile_app/android/local.properties
+
+          CHANGED_FILES=$({ git diff --name-only; git ls-files --others --exclude-standard; } | sort -u)
+          if [ -z "$CHANGED_FILES" ]; then
+            echo "::warning::Agent produced no file changes."
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          DISALLOWED=""
+          while IFS= read -r file; do
+            case "$file" in
+              "$WORKFLOW_FILE") ;;
+              lumoral_mobile_app/ios/*)
+                DISALLOWED="${DISALLOWED}\n- ${file} (iOS deferred to later iteration)"
+                ;;
+              lumoral_mobile_app/*) ;;
+              *)
+                DISALLOWED="${DISALLOWED}\n- ${file} (outside allowed scope)"
+                ;;
+            esac
+          done <<< "$CHANGED_FILES"
+
+          if [ -n "$DISALLOWED" ]; then
+            echo -e "::error::Agent modified files outside allowed scope:${DISALLOWED}"
+            exit 1
+          fi
+
+          echo "has_changes=true" >> "$GITHUB_OUTPUT"
+
+      - name: Commit, push, and open PR against base branch
+        if: steps.scope.outputs.has_changes == 'true' && inputs.dry_run != true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.SDK_POLLER_PAT || secrets.GITHUB_TOKEN }}
+          BASE_BRANCH: ${{ needs.poll_flutter_release.outputs.base_branch }}
+          BRANCH_NAME: ${{ needs.poll_flutter_release.outputs.branch_name }}
+          CURRENT_VERSION: ${{ needs.poll_flutter_release.outputs.current_version }}
+          TARGET_VERSION: ${{ needs.poll_flutter_release.outputs.target_version }}
+          TARGET_DART_VERSION: ${{ needs.poll_flutter_release.outputs.dart_sdk_version }}
+          ALL_OK: ${{ steps.verify.outputs.all_ok }}
+          PUB_OK: ${{ steps.verify.outputs.pub_ok }}
+          ANALYZE_OK: ${{ steps.verify.outputs.analyze_ok }}
+          TEST_OK: ${{ steps.verify.outputs.test_ok }}
+          HAS_SECRETS: ${{ steps.secrets.outputs.has_app_secrets }}
+        run: |
+          set -euo pipefail
+
+          git add -A
+          git commit -m "chore(mobile): upgrade Flutter SDK from ${CURRENT_VERSION} to ${TARGET_VERSION}"
+          git push -u origin "$BRANCH_NAME"
+
+          BODY_FILE="/tmp/flutter-upgrade-pr-body.md"
+          if [ ! -s "$BODY_FILE" ]; then
+            cat > "$BODY_FILE" <<EOF
+          #### Description
+          Automated Flutter SDK upgrade from \`${CURRENT_VERSION}\` to \`${TARGET_VERSION}\` (Dart \`${TARGET_DART_VERSION}\`).
+
+          - **Official Release Notes:** https://docs.flutter.dev/release/release-notes
+
+          #### How to
+          1. Review the version pin, Android updates, and Dart refactors in this PR.
+          2. Verify CI checks (\`client-app.yml\`) on this PR.
+
+          #### Additional notes
+          - \`flutter pub get\`: \`${PUB_OK}\`
+          - \`flutter analyze .\`: \`${ANALYZE_OK}\` (app dev secrets hydrated: \`${HAS_SECRETS}\`)
+          - \`flutter test\`: \`${TEST_OK}\`
+          EOF
+          fi
+
+          # Ensure labels exist without failing
+          gh label create "sdk-update" --color "0E8A16" --description "Automated SDK update" --force || true
+          gh label create "flutter" --color "02569B" --description "Flutter mobile app" --force || true
+          gh label create "automated" --color "5319E7" --description "Created by an automated agent" --force || true
+
+          PR_ARGS=(
+            --base "$BASE_BRANCH"
+            --head "$BRANCH_NAME"
+            --title "chore(mobile): upgrade Flutter SDK from ${CURRENT_VERSION} to ${TARGET_VERSION}"
+            --body-file "$BODY_FILE"
+            --label "sdk-update"
+            --label "flutter"
+            --label "automated"
+          )
+
+          if [ "$ALL_OK" != "true" ]; then
+            gh label create "needs-manual-review" --color "D93F0B" --description "Requires developer review before merge" --force || true
+            PR_ARGS+=(--draft --label "needs-manual-review")
+          fi
+
+          PR_URL=$(gh pr create "${PR_ARGS[@]}")
+          echo "Opened PR: ${PR_URL}"
+
+          {
+            echo "### Upgrade PR Created"
+            echo ""
+            echo "- **Pull Request:** ${PR_URL}"
+            echo "- **Draft:** $([ "$ALL_OK" = "true" ] && echo "No (checks passed)" || echo "Yes (needs manual review)")"
+            echo "- **Verification:** \`pub get=${PUB_OK}\`, \`analyze=${ANALYZE_OK}\`, \`test=${TEST_OK}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Dry-run summary
+        if: inputs.dry_run == true
+        shell: bash
+        run: |
+          {
+            echo "### Dry-Run Complete (No Push / No PR)"
+            echo ""
+            echo "- \`flutter pub get\`: \`${{ steps.verify.outputs.pub_ok }}\`"
+            echo "- \`flutter analyze .\`: \`${{ steps.verify.outputs.analyze_ok }}\`"
+            echo "- \`flutter test\`: \`${{ steps.verify.outputs.test_ok }}\`"
+            echo ""
+            echo "\`\`\`"
+            git diff --stat
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"
