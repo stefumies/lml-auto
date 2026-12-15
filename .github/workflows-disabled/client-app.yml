@@ -4,7 +4,7 @@ defaults:
     shell: bash
     working-directory: ./lumoral_mobile_app
 env:
-  FLUTTER_VERSION: 3.32.0
+  FLUTTER_VERSION: 3.50.3
 on:
   workflow_dispatch:
   push:
